@@ -142,6 +142,28 @@ const TIER_4_CODES = new Set([
 const DEFAULT_KATAKANA_POOL = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワンーガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポァィゥェォャュョッ';
 const DEFAULT_HIRAGANA_POOL = 'あいうえおかきくけこさしすせそたちつてとなにのねのはひふへほまみむめもやゆよらりるれろわんがぎぐげござじずぜぞだでどばびぶべぼぱぴぷぺぽゃゅょっ';
 
+// 連続プレイ時に直前に出た問題ばかり続けて出ないよう履歴を記憶して未出題を優先する
+const recentQuestionIds: string[] = [];
+const MAX_RECENT_HISTORY = 45;
+
+function prioritizeFresh<T extends { id: string }>(items: T[]): T[] {
+  const recentSet = new Set(recentQuestionIds);
+  const fresh = shuffle(items.filter((x) => !recentSet.has(x.id)));
+  const seen = shuffle(items.filter((x) => recentSet.has(x.id)));
+  return [...fresh, ...seen];
+}
+
+function recordAskedIds(questions: Array<{ id: string }>): void {
+  for (const q of questions) {
+    const idx = recentQuestionIds.indexOf(q.id);
+    if (idx >= 0) recentQuestionIds.splice(idx, 1);
+    recentQuestionIds.push(q.id);
+  }
+  while (recentQuestionIds.length > MAX_RECENT_HISTORY) {
+    recentQuestionIds.shift();
+  }
+}
+
 function shuffle<T>(arr: T[]): T[] {
   const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -337,8 +359,8 @@ export function buildKenteiExamQuestions(grade: KenteiGradeId, totalCount: numbe
   const targetWrittenCount = Math.round(totalCount * meta.writtenRatio);
   const targetChoiceCount = totalCount - targetWrittenCount;
 
-  // 1. その級限定の厳選知識問題（各級30〜54問ストック済み）を最優先でピック！
-  const exactStatic = shuffle(STATIC_KENTEI_QUESTIONS.filter((q) => q.grade === grade));
+  // 1. その級限定の厳選知識問題（直近に出ていない新鮮な問題を最優先でピック！）
+  const exactStatic = prioritizeFresh(STATIC_KENTEI_QUESTIONS.filter((q) => q.grade === grade));
   const staticWritten = exactStatic.filter((q) => q.format === 'written').map(toRuntimeFromStatic);
   const staticChoice = exactStatic.filter((q) => q.format === 'choice4').map(toRuntimeFromStatic);
 
@@ -386,19 +408,27 @@ export function buildKenteiExamQuestions(grade: KenteiGradeId, totalCount: numbe
     pickedChoice.push(createDynamicChoiceQuestion(c, grade, cIdx));
   }
 
-  return shuffle([...pickedChoice, ...pickedWritten]);
+  const finalExam = shuffle([...pickedChoice, ...pickedWritten]);
+  recordAskedIds(finalExam);
+  return finalExam;
 }
 
 /**
  * モチーフ＆そっくり国旗 テーマ別特訓ドリル（10問）を生成する
  */
 export function buildKenteiDrillQuestions(drillId: KenteiDrillId, totalCount = 10): KenteiRuntimeQuestion[] {
-  const staticMatches = shuffle(
+  const staticMatches = prioritizeFresh(
     STATIC_KENTEI_QUESTIONS.filter((q) => q.drillTag === drillId)
   ).map(toRuntimeFromStatic);
 
-  const result: KenteiRuntimeQuestion[] = staticMatches.slice(0, totalCount);
-  const usedCodes = new Set(result.map((r) => r.answerFlagCode));
+  const result: KenteiRuntimeQuestion[] = [];
+  const usedCodes = new Set<string>();
+  for (const sq of staticMatches) {
+    if (result.length >= totalCount) break;
+    if (usedCodes.has(sq.answerFlagCode)) continue;
+    usedCodes.add(sq.answerFlagCode);
+    result.push(sq);
+  }
 
   if (result.length < totalCount && drillId === 'lookalikes') {
     const groups = shuffle(LOOKALIKE_GROUPS);
@@ -449,5 +479,7 @@ export function buildKenteiDrillQuestions(drillId: KenteiDrillId, totalCount = 1
     }
   }
 
-  return shuffle(result);
+  const finalDrill = shuffle(result);
+  recordAskedIds(finalDrill);
+  return finalDrill;
 }

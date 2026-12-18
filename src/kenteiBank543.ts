@@ -1125,5 +1125,84 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     distractorChars: 'たいきょくせいじょう',
     answerFlagCode: 'jp',
     explanation: '1999年の 国旗及び国歌に関する法律で あらためて 定められた 正式名称「にっしょうき（日章旗）」だよ！'
+  },
+  // --- 3級 用語・モチーフ名称記述 追加6問 ---
+  {
+    id: 'k3_wt_seijoki',
+    grade: '3',
+    drillTag: 'sky_celestial',
+    format: 'written',
+    hintFlagCode: 'us',
+    question: '【きじゅつ】アメリカの こっきの、50個の ほしと 13本の しましまから ついた 日本語の よびなは「〇〇〇〇〇き（星条旗）」？（ひらがな6もじ）',
+    writtenAnswer: 'せいじょうき',
+    writtenDisplayAnswer: 'せいじょうき（星条旗）',
+    distractorChars: 'にっしょうたいきょく',
+    answerFlagCode: 'us',
+    explanation: 'ほし（星）と しましま（条）で「せいじょうき（星条旗）」！ 英語では スターズ・アンド・ストライプスと よばれるよ。'
+  },
+  {
+    id: 'k3_wt_unionjack',
+    grade: '3',
+    drillTag: 'weapon_crown_cross',
+    format: 'written',
+    hintFlagCode: 'gb',
+    question: '【きじゅつ】イングランド・スコットランド・アイルランドの 3つの じゅうじを かさねた イギリスの こっきの よびなは？',
+    writtenAnswer: 'ユニオン・ジャック',
+    writtenDisplayAnswer: 'ユニオン・ジャック',
+    distractorChars: 'トリコロールクロスサ',
+    answerFlagCode: 'gb',
+    explanation: 'イングランド・スコットランド・アイルランドの 3つの じゅうじを 合体（がったい）させた「ユニオン・ジャック」だよ！'
+  },
+  {
+    id: 'k3_wt_tricolore',
+    grade: '3',
+    drillTag: 'lookalikes',
+    format: 'written',
+    hintFlagCode: 'fr',
+    question: '【きじゅつ】フランスの こっきのように、3つの いろで できた 三色旗の ことを フランスごで なんと よぶ？（カタカナ6もじ）',
+    writtenAnswer: 'トリコロール',
+    writtenDisplayAnswer: 'トリコロール（三色旗）',
+    distractorChars: 'ユニオンモノクローム',
+    answerFlagCode: 'fr',
+    explanation: 'フランスごで 3つの いろを「トリコロール」と よぶよ！ ひだりから あお・しろ・あかの じゅんばんだよ。'
+  },
+  {
+    id: 'k3_wt_minamijujisei',
+    grade: '3',
+    drillTag: 'sky_celestial',
+    format: 'written',
+    hintFlagCode: 'au',
+    question: '【きじゅつ】オーストラリアや サモアの こっきに えがかれている、南半球の よぞらに じゅうじに かがやく 星座の なまえは？（ひらがな9もじ）',
+    writtenAnswer: 'みなみじゅうじせい',
+    writtenDisplayAnswer: 'みなみじゅうじせい（南十字星）',
+    distractorChars: 'ほくとしちおりおんざ',
+    answerFlagCode: 'au',
+    explanation: 'みなみの そらで じゅうじに かがやく「みなみじゅうじせい（サザンクロス）」は、南半球の くにの シンボルとして 大人気だよ！'
+  },
+  {
+    id: 'k3_wt_angkorwat',
+    grade: '3',
+    drillTag: 'history_master',
+    format: 'written',
+    hintFlagCode: 'kh',
+    question: '【きじゅつ】カンボジアの こっきの まんなかに しろく えがかれている、世界遺産の おおきな 石の 寺院遺跡の なまえは？',
+    writtenAnswer: 'アンコール・ワット',
+    writtenDisplayAnswer: 'アンコール・ワット',
+    distractorChars: 'タージマハルペトラピ',
+    answerFlagCode: 'kh',
+    explanation: 'こっきに 実在する おおきな 建物が そのまま 大きく えがかれている 代表が カンボジアの「アンコール・ワット」だよ！'
+  },
+  {
+    id: 'k3_wt_gokurakucho',
+    grade: '3',
+    drillTag: 'living_nature',
+    format: 'written',
+    hintFlagCode: 'pg',
+    question: '【きじゅつ】パプアニューギニアの こっきの あかい 部分に きいろい シルエットで えがかれている、美しい かざり羽の 国鳥は？',
+    writtenAnswer: 'ゴクラクチョウ',
+    writtenDisplayAnswer: 'ゴクラクチョウ（極楽鳥）',
+    distractorChars: 'キーウィケツァールツ',
+    answerFlagCode: 'pg',
+    explanation: 'パプアニューギニアの 森に すむ 美しい 国鳥「ゴクラクチョウ」が 羽を ひろげて 飛んでいるよ！'
   }
 ];

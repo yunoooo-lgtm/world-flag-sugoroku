@@ -348,12 +348,14 @@ export function buildKenteiExamQuestions(grade: KenteiGradeId, totalCount: numbe
 
   for (const q of staticWritten) {
     if (pickedWritten.length >= targetWrittenCount) break;
+    if (usedCountries.has(q.answerFlagCode)) continue;
     pickedWritten.push(q);
     usedCountries.add(q.answerFlagCode);
   }
 
   for (const q of staticChoice) {
     if (pickedChoice.length >= targetChoiceCount) break;
+    if (usedCountries.has(q.answerFlagCode)) continue;
     pickedChoice.push(q);
     usedCountries.add(q.answerFlagCode);
   }

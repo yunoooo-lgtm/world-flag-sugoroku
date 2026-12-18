@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#dff4ff" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="こっきすごろく" />
+    <link rel="icon" href="./flags/jp.svg" type="image/svg+xml" />
+    <title>せかい197かこく！こっきすごろく ＆ しゃべるずかん</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- 共通トップヘッダー -->
+      <header id="top-bar">
+        <div class="top-left">
+          <button id="btn-back-title" class="nav-pill hidden" type="button">🏠 コースえらび</button>
+          <div class="brand-title">🌍 せかい197かこく！こっきすごろく</div>
+        </div>
+        <div class="top-right">
+          <button id="btn-open-dex" class="nav-pill dex-btn" type="button">
+            📖 ずかん <span id="lbl-dex-count" class="count-badge">0 / 197</span>
+          </button>
+          <button id="btn-toggle-voice" class="nav-pill voice-btn active" type="button">
+            🔊 こえ ON
+          </button>
+        </div>
+      </header>
+
+      <!-- ① タイトル＆コース・人数選択画面 -->
+      <section id="screen-setup" class="screen">
+        <div class="setup-container">
+          <div class="hero-box">
+            <h1>🏳️ せかいを たびして ずかんを あつめよう！</h1>
+            <p>サイコロを ふって、くにの「しゅと」や「ひみつ」を みつけよう！</p>
+          </div>
+
+          <div class="setup-grid">
+            <!-- 人数＆コマ選択 -->
+            <div class="setup-card">
+              <h2>① なんにんで あそぶ？</h2>
+              <div class="mode-switch">
+                <button id="btn-p1-mode" class="big-choice active" type="button">👦 ひとりで たびする</button>
+                <button id="btn-p2-mode" class="big-choice" type="button">👨‍👦 ふたりで あそぶ</button>
+              </div>
+
+              <div class="avatar-picker-block">
+                <div class="picker-label">1P（おこさま）の コマを えらぼう</div>
+                <div id="p1-avatars" class="avatar-row"></div>
+              </div>
+
+              <div id="p2-avatar-wrap" class="avatar-picker-block hidden">
+                <div class="picker-label">2P（おうちの人）の コマを えらぼう</div>
+                <div id="p2-avatars" class="avatar-row"></div>
+              </div>
+            </div>
+
+            <!-- コース選択 -->
+            <div class="setup-card">
+              <h2>② どの コースへ しゅっぱつする？</h2>
+              <div id="course-list" class="course-grid"></div>
+            </div>
+          </div>
+
+          <!-- Web公開規約対応クレジット表記 -->
+          <footer class="credit-footer">
+            音声：VOICEVOX:東北きりたん ／ 国旗画像：flag-icons
+          </footer>
+        </div>
+      </section>
+
+      <!-- ② すごろくボード画面 -->
+      <section id="screen-board" class="screen hidden">
+        <div id="board-stage">
+          <!-- 外周20マスが配置されるコンテナ -->
+          <div id="tiles-layer"></div>
+
+          <!-- ボード中央コントロール広場 -->
+          <div id="center-plaza">
+            <!-- 目的地バナー -->
+            <div id="goal-banner">
+              <div class="goal-tag">🏁 いまの もくてきち（<span id="lbl-goal-progress">1 / 3</span>）</div>
+              <div class="goal-target-row">
+                <img id="goal-flag-img" src="./flags/jp.svg" alt="もくてきちの国旗" />
+                <div>
+                  <div id="goal-country-name" class="goal-name">にほん</div>
+                  <div class="goal-hint">とおるか とまると ゴールボーナス！</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- プレイヤー状況カード -->
+            <div id="players-bar"></div>
+
+            <!-- 道中ミニイベント吹き出し -->
+            <div id="travel-toast" class="hidden"></div>
+
+            <!-- 特大サイコロ＆ターン操作 -->
+            <div class="dice-area">
+              <div id="turn-indicator">1P の ばん！</div>
+              <button id="btn-roll-dice" class="giant-dice-btn" type="button">
+                <span id="dice-face" class="dice-num">🎲</span>
+                <span class="dice-text">サイコロを ふる！</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ③ クイズ＆イベント特大モーダル -->
+      <div id="quiz-modal" class="modal-backdrop hidden">
+        <div class="modal-card quiz-card">
+          <div id="quiz-header-badge" class="event-badge">くにクイズ</div>
+
+          <!-- 国旗表示エリア（国旗博士ズーム対応） -->
+          <div id="quiz-flag-wrap" class="flag-showcase">
+            <div id="quiz-flag-frame" class="flag-frame">
+              <img id="quiz-flag-img" src="./flags/ag.svg" alt="こっき" />
+            </div>
+            <div id="quiz-country-title" class="country-big-name">アンティグア・バーブーダ</div>
+          </div>
+
+          <!-- 問題文＋読み上げボタン -->
+          <div class="prompt-row">
+            <p id="quiz-prompt-text">このくにの しゅとは どこかな？</p>
+            <button id="btn-replay-speech" class="speak-mini-btn" type="button" title="もういちど こえで きく">🔊 きく</button>
+          </div>
+
+          <!-- 大きな3択タッチボタン -->
+          <div id="quiz-choices" class="choices-stack"></div>
+
+          <!-- 回答後のやさしい解説＆おみやげ図鑑プレビュー -->
+          <div id="quiz-result-box" class="result-box hidden">
+            <div id="result-headline" class="result-headline">⭕ だいせいかい！！</div>
+            <div id="result-detail" class="result-detail"></div>
+            <button id="btn-quiz-next" class="giant-next-btn" type="button">つぎへ すすむ ▶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ④ やさしい表彰式モーダル -->
+      <div id="award-modal" class="modal-backdrop hidden">
+        <div class="modal-card award-card">
+          <div class="award-crown">🎉 ゴール たっせい！ おめでとう！！ 🎉</div>
+          <div id="award-body" class="award-body"></div>
+          <div class="award-actions">
+            <button id="btn-award-continue" class="giant-next-btn secondary" type="button">このまま たびを つづける</button>
+            <button id="btn-award-dex" class="giant-next-btn" type="button">📖 あつめた ずかんを みる！</button>
+            <button id="btn-award-title" class="giant-next-btn secondary" type="button">🏠 べつの コースで あそぶ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ⑤ しゃべる197かこく図鑑モーダル -->
+      <div id="dex-modal" class="modal-backdrop hidden">
+        <div class="modal-card dex-card">
+          <div class="dex-header">
+            <div>
+              <h2>📖 しゃべる！せかい197かこく ずかん</h2>
+              <p id="dex-subtitle">あつめた こっきを タッチすると こえで おしえてくれるよ！</p>
+            </div>
+            <div class="dex-top-controls">
+              <button id="btn-share-save" class="share-save-btn" type="button" title="スマホやタブレットへ図鑑データを引き継ぐURLをコピーします">
+                📲 ほかの たんまつへ うつす
+              </button>
+              <button id="btn-toggle-dex-peek" class="peek-btn" type="button">
+                🔍 197かこく ぜんぶ みる：OFF
+              </button>
+              <button id="btn-close-dex" class="close-btn" type="button">✖ とじる</button>
+            </div>
+          </div>
+
+          <!-- 大陸フィルタータブ -->
+          <div id="dex-tabs" class="dex-tabs"></div>
+
+          <!-- 国旗グリッド一覧 -->
+          <div id="dex-grid" class="dex-grid"></div>
+        </div>
+      </div>
+
+      <!-- ⑥ 図鑑の個別国カード詳細モーダル -->
+      <div id="country-detail-modal" class="modal-backdrop hidden">
+        <div class="modal-card detail-card">
+          <button id="btn-close-detail" class="close-btn float-right" type="button">✖ もどる</button>
+          <div id="detail-content"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

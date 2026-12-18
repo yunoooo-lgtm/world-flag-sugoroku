@@ -1,0 +1,20 @@
+{
+  "name": "world-flag-sugoroku",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "voices": "node scripts/generate_voicevox.mjs && node scripts/compress_voices_mp3.mjs"
+  },
+  "dependencies": {
+    "flag-icons": "^7.2.3"
+  },
+  "devDependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "typescript": "^5.7.2",
+    "vite": "^6.2.0"
+  }
+}

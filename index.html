@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#dff4ff" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="こっきすごろく" />
+    <meta name="apple-mobile-web-app-title" content="こっきすごろく＆けんてい" />
     <link rel="icon" href="./flags/jp.svg" type="image/svg+xml" />
-    <title>せかい197かこく！こっきすごろく ＆ しゃべるずかん</title>
+    <title>せかい198！こっきすごろく ＆ こっきけんてい（しゃべるずかん付き）</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -15,12 +15,13 @@
       <!-- 共通トップヘッダー -->
       <header id="top-bar">
         <div class="top-left">
-          <button id="btn-back-title" class="nav-pill hidden" type="button">🏠 コースえらび</button>
-          <div class="brand-title">🌍 せかい197かこく！こっきすごろく</div>
+          <button id="btn-back-home" class="nav-pill hidden" type="button">🏠 ホーム</button>
+          <button id="btn-back-title" class="nav-pill hidden" type="button">🗺️ コース</button>
+          <div class="brand-title">🌍 こっきすごろく ＆ けんてい</div>
         </div>
         <div class="top-right">
           <button id="btn-open-dex" class="nav-pill dex-btn" type="button">
-            📖 ずかん <span id="lbl-dex-count" class="count-badge">0 / 197</span>
+            📖 ずかん <span id="lbl-dex-count" class="count-badge">0 / 198</span>
           </button>
           <button id="btn-toggle-voice" class="nav-pill voice-btn active" type="button">
             🔊 こえ ON
@@ -28,11 +29,55 @@
         </div>
       </header>
 
-      <!-- ① タイトル＆コース・人数選択画面 -->
-      <section id="screen-setup" class="screen">
+      <!-- ⓪ 新ホーム画面（すごろく ／ こっきけんてい ／ モチーフずかん） -->
+      <section id="screen-home" class="screen">
+        <div class="setup-container">
+          <div class="hero-box home-hero">
+            <h1>🏳️ せかい198！ こっき だいぼうけん ＆ けんてい</h1>
+            <p>すごろくで たびして、こっきけんてい 1きゅうマスターを めざそう！</p>
+            <div id="home-badge-shelf" class="home-badge-shelf"></div>
+          </div>
+
+          <div class="home-mode-grid">
+            <button id="btn-go-sugoroku" class="home-mode-card sugoroku-theme" type="button">
+              <div class="hm-icon">🎲</div>
+              <div class="hm-body">
+                <div class="hm-tag">1人たび ／ 2人おやこ対戦</div>
+                <h2>① こっき すごろく</h2>
+                <p>サイコロを ふって せかいを たびしよう！ しゅと・ひみつクイズや ひこうきワープで ずかんが どんどん うまるよ！</p>
+              </div>
+            </button>
+
+            <button id="btn-go-kentei" class="home-mode-card kentei-theme" type="button">
+              <div class="hm-icon">🏅</div>
+              <div class="hm-body">
+                <div class="hm-tag">5きゅう〜1きゅう ／ おやこ検定・記述対応</div>
+                <h2>② こっき けんてい</h2>
+                <p>こっきの デザインの意味・れきし・そっくり旗に ちょうせん！ もじパネル組み立て＆こえ回答で 1きゅう合格を めざそう！</p>
+              </div>
+            </button>
+
+            <button id="btn-go-dex-home" class="home-mode-card dex-theme" type="button">
+              <div class="hm-icon">📖</div>
+              <div class="hm-body">
+                <div class="hm-tag">公式テキスト代わり！全198収録</div>
+                <h2>③ しゃべる ＆ モチーフずかん</h2>
+                <p>太陽・月星・動物・武器・パンアフリカ色などの「モチーフ別図鑑」と「そっくり国旗12組くらべ」で 楽しく おぼえられるよ！</p>
+              </div>
+            </button>
+          </div>
+
+          <footer class="credit-footer">
+            音声：VOICEVOX:東北きりたん ／ 国旗画像：flag-icons
+          </footer>
+        </div>
+      </section>
+
+      <!-- ① すごろく：コース・人数選択画面 -->
+      <section id="screen-setup" class="screen hidden">
         <div class="setup-container">
           <div class="hero-box">
-            <h1>🏳️ せかいを たびして ずかんを あつめよう！</h1>
+            <h1>🎲 こっき すごろく — コースを えらぼう！</h1>
             <p>サイコロを ふって、くにの「しゅと」や「ひみつ」を みつけよう！</p>
           </div>
 
@@ -62,23 +107,15 @@
               <div id="course-list" class="course-grid"></div>
             </div>
           </div>
-
-          <!-- Web公開規約対応クレジット表記 -->
-          <footer class="credit-footer">
-            音声：VOICEVOX:東北きりたん ／ 国旗画像：flag-icons
-          </footer>
         </div>
       </section>
 
       <!-- ② すごろくボード画面 -->
       <section id="screen-board" class="screen hidden">
         <div id="board-stage">
-          <!-- 外周20マスが配置されるコンテナ -->
           <div id="tiles-layer"></div>
 
-          <!-- ボード中央コントロール広場 -->
           <div id="center-plaza">
-            <!-- 目的地バナー -->
             <div id="goal-banner">
               <div class="goal-tag">🏁 いまの もくてきち（<span id="lbl-goal-progress">1 / 3</span>）</div>
               <div class="goal-target-row">
@@ -90,13 +127,9 @@
               </div>
             </div>
 
-            <!-- プレイヤー状況カード -->
             <div id="players-bar"></div>
-
-            <!-- 道中ミニイベント吹き出し -->
             <div id="travel-toast" class="hidden"></div>
 
-            <!-- 特大サイコロ＆ターン操作 -->
             <div class="dice-area">
               <div id="turn-indicator">1P の ばん！</div>
               <button id="btn-roll-dice" class="giant-dice-btn" type="button">
@@ -108,12 +141,153 @@
         </div>
       </section>
 
-      <!-- ③ クイズ＆イベント特大モーダル -->
+      <!-- ⑦ こっきけんてい：級・ドリル選択画面 -->
+      <section id="screen-kentei-menu" class="screen hidden">
+        <div class="setup-container">
+          <div class="hero-box kentei-hero">
+            <h1>🏅 こっき けんてい チャレンジ（5きゅう〜1きゅう）</h1>
+            <p>80%（10もんなら 8もん）せいかいで ごうかくバッジ ゲット！</p>
+          </div>
+
+          <!-- 出題数＆記述スタイル設定バー -->
+          <div class="kentei-settings-row">
+            <div class="setup-card compact-card">
+              <h2>📝 もんだいの かず（合格ライン 80%）</h2>
+              <div class="kentei-pill-group" id="kentei-count-group">
+                <button data-qcount="10" class="kpill-btn active" type="button">⚡ ミニ検定 10もん</button>
+                <button data-qcount="30" class="kpill-btn" type="button">📝 もぎ試験 30もん</button>
+                <button data-qcount="50" class="kpill-btn" type="button">👑 本番もぎ 50もん</button>
+              </div>
+            </div>
+
+            <div class="setup-card compact-card">
+              <h2>✏️ きじゅつ問題の こたえかた（3級〜1級）</h2>
+              <div class="kentei-pill-group" id="kentei-style-group">
+                <button data-wstyle="kana_tiles" class="kpill-btn active" type="button">🧩 もじパネル（1人でOK）</button>
+                <button data-wstyle="oral_parent" class="kpill-btn" type="button">🗣️ こえで答える（おやこ検定）</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5級〜1級チャレンジ一覧 -->
+          <div class="setup-card">
+            <h2>🏅 きゅうを えらんで スタート！</h2>
+            <div id="kentei-grade-list" class="kentei-grade-grid"></div>
+          </div>
+
+          <!-- テーマ別・そっくり国旗特訓ドリル -->
+          <div class="setup-card">
+            <h2>🎯 にがて克服！ モチーフ ＆ そっくりこっき 特訓ドリル（10もん）</h2>
+            <div id="kentei-drill-list" class="course-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ⑧ こっきけんてい：試験プレイ画面 -->
+      <section id="screen-kentei-play" class="screen hidden">
+        <div class="kentei-play-wrap">
+          <div class="kentei-status-bar">
+            <div class="ks-left">
+              <button id="btn-kentei-quit" class="nav-pill" type="button">◀ やめる</button>
+              <span id="kentei-title-badge" class="event-badge">1きゅう ミニ検定</span>
+            </div>
+            <div class="ks-center">
+              <span id="kentei-progress-label" class="ks-progress-text">だい 1 / 10 もん</span>
+              <div class="ks-bar-track"><div id="kentei-progress-fill" class="ks-bar-fill"></div></div>
+            </div>
+            <div class="ks-right">
+              <span id="kentei-score-pill" class="ks-score-pill">⭕ 0 てん</span>
+            </div>
+          </div>
+
+          <div class="kentei-question-card">
+            <div class="kq-top-tags">
+              <span id="kq-format-tag" class="kq-tag">4たく もんだい</span>
+              <button id="btn-kq-switch-style" class="kq-style-toggle hidden" type="button">
+                🗣️ こえ回答に きりかえ
+              </button>
+            </div>
+
+            <!-- 問題用の国旗表示（問題によって表示／非表示） -->
+            <div id="kentei-flag-wrap" class="flag-showcase">
+              <div class="flag-frame">
+                <img id="kentei-flag-img" src="./flags/jp.svg" alt="もんだいのこっき" />
+              </div>
+            </div>
+
+            <!-- 問題文 -->
+            <div class="prompt-row">
+              <p id="kentei-question-text" class="kq-text">もんだいぶん</p>
+              <button id="btn-kentei-speak" class="speak-mini-btn" type="button">🔊 きく</button>
+            </div>
+
+            <!-- (A) 4択回答エリア -->
+            <div id="kentei-choices-box" class="kentei-choices-grid"></div>
+
+            <!-- (B-1) 記述：もじパネル組み立てエリア -->
+            <div id="kentei-kana-box" class="kentei-written-box hidden">
+              <div class="kana-guide-label">👇 もじパネルを タッチして こたえを つくろう！</div>
+              <div id="kentei-answer-slots" class="kana-slots-row"></div>
+              <div id="kentei-tile-pool" class="kana-tiles-grid"></div>
+              <div class="kana-action-row">
+                <button id="btn-kana-back" class="nav-pill" type="button">⬅ 1もじ けす</button>
+                <button id="btn-kana-clear" class="nav-pill" type="button">🔄 やりなおす</button>
+                <button id="btn-kana-submit" class="giant-next-btn kana-submit-btn" type="button" disabled>
+                  ⭕ これに けってい！
+                </button>
+              </div>
+            </div>
+
+            <!-- (B-2) 記述：おやこ検定・口頭こたえ合わせエリア -->
+            <div id="kentei-oral-box" class="kentei-written-box hidden">
+              <div id="oral-step-think" class="oral-think-wrap">
+                <div class="oral-call">🗣️ おおきな こえで こたえを いってみよう！</div>
+                <button id="btn-oral-reveal" class="giant-next-btn" type="button">👀 こたえを みる！</button>
+              </div>
+              <div id="oral-step-judge" class="oral-judge-wrap hidden">
+                <div class="oral-answer-banner">
+                  せいかい：<strong id="oral-answer-text">ボツワナ</strong>
+                </div>
+                <div class="oral-judge-btns">
+                  <button id="btn-oral-ok" class="giant-next-btn oral-ok" type="button">⭕ あってた！（せいかい）</button>
+                  <button id="btn-oral-ng" class="giant-next-btn oral-ng" type="button">🔺 おしい！（おぼえたよ）</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 回答後の詳しい解説＆次へボタン -->
+            <div id="kentei-feedback-box" class="result-box hidden">
+              <div id="kentei-feedback-headline" class="result-headline">⭕ だいせいかい！！</div>
+              <div id="kentei-feedback-detail" class="result-detail"></div>
+              <button id="btn-kentei-next" class="giant-next-btn" type="button">つぎの もんだいへ ▶</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ⑨ こっきけんてい：結果発表＆復習画面 -->
+      <section id="screen-kentei-result" class="screen hidden">
+        <div class="setup-container">
+          <div id="kentei-cert-card" class="setup-card cert-card"></div>
+
+          <div id="kentei-review-section" class="setup-card hidden">
+            <h2>💡 おしかった もんだいの ふくしゅう（ここを おぼえれば さらに レベルアップ！）</h2>
+            <div id="kentei-review-list" class="kentei-review-list"></div>
+          </div>
+
+          <div class="kentei-result-actions">
+            <button id="btn-kentei-retry" class="giant-next-btn" type="button">🔄 もういちど ちょうせんする！</button>
+            <button id="btn-kentei-back-menu" class="giant-next-btn secondary" type="button">🏅 ほかの きゅう・ドリルを えらぶ</button>
+            <button id="btn-kentei-open-dex" class="giant-next-btn secondary" type="button">📖 モチーフずかんを みる</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ③ すごろく用クイズ＆イベント特大モーダル -->
       <div id="quiz-modal" class="modal-backdrop hidden">
         <div class="modal-card quiz-card">
           <div id="quiz-header-badge" class="event-badge">くにクイズ</div>
 
-          <!-- 国旗表示エリア（国旗博士ズーム対応） -->
           <div id="quiz-flag-wrap" class="flag-showcase">
             <div id="quiz-flag-frame" class="flag-frame">
               <img id="quiz-flag-img" src="./flags/ag.svg" alt="こっき" />
@@ -121,16 +295,13 @@
             <div id="quiz-country-title" class="country-big-name">アンティグア・バーブーダ</div>
           </div>
 
-          <!-- 問題文＋読み上げボタン -->
           <div class="prompt-row">
             <p id="quiz-prompt-text">このくにの しゅとは どこかな？</p>
             <button id="btn-replay-speech" class="speak-mini-btn" type="button" title="もういちど こえで きく">🔊 きく</button>
           </div>
 
-          <!-- 大きな3択タッチボタン -->
           <div id="quiz-choices" class="choices-stack"></div>
 
-          <!-- 回答後のやさしい解説＆おみやげ図鑑プレビュー -->
           <div id="quiz-result-box" class="result-box hidden">
             <div id="result-headline" class="result-headline">⭕ だいせいかい！！</div>
             <div id="result-detail" class="result-detail"></div>
@@ -147,34 +318,44 @@
           <div class="award-actions">
             <button id="btn-award-continue" class="giant-next-btn secondary" type="button">このまま たびを つづける</button>
             <button id="btn-award-dex" class="giant-next-btn" type="button">📖 あつめた ずかんを みる！</button>
-            <button id="btn-award-title" class="giant-next-btn secondary" type="button">🏠 べつの コースで あそぶ</button>
+            <button id="btn-award-title" class="giant-next-btn secondary" type="button">🗺️ べつの コースで あそぶ</button>
           </div>
         </div>
       </div>
 
-      <!-- ⑤ しゃべる197かこく図鑑モーダル -->
+      <!-- ⑤ しゃべる198＆モチーフ・そっくり国旗図鑑モーダル -->
       <div id="dex-modal" class="modal-backdrop hidden">
         <div class="modal-card dex-card">
           <div class="dex-header">
             <div>
-              <h2>📖 しゃべる！せかい197かこく ずかん</h2>
-              <p id="dex-subtitle">あつめた こっきを タッチすると こえで おしえてくれるよ！</p>
+              <h2>📖 しゃべる！せかい198 ＆ モチーフずかん</h2>
+              <p id="dex-subtitle">あつめた こっきや モチーフを タッチすると こえで おしえてくれるよ！</p>
             </div>
             <div class="dex-top-controls">
-              <button id="btn-share-save" class="share-save-btn" type="button" title="スマホやタブレットへ図鑑データを引き継ぐURLをコピーします">
+              <button id="btn-share-save" class="share-save-btn" type="button" title="スマホやタブレットへ図鑑＆検定バッジを引き継ぐURLをコピーします">
                 📲 ほかの たんまつへ うつす
               </button>
               <button id="btn-toggle-dex-peek" class="peek-btn" type="button">
-                🔍 197かこく ぜんぶ みる：OFF
+                🔍 198 ぜんぶ みる：OFF
               </button>
               <button id="btn-close-dex" class="close-btn" type="button">✖ とじる</button>
             </div>
           </div>
 
-          <!-- 大陸フィルタータブ -->
+          <!-- 図鑑の3大モード切替（エリア別 ／ モチーフ・色別 ／ そっくり国旗くらべ） -->
+          <div id="dex-mode-bar" class="dex-mode-bar">
+            <button data-dexmode="region" class="dex-mode-btn active" type="button">🌍 エリアべつ (198)</button>
+            <button data-dexmode="motif" class="dex-mode-btn" type="button">🎨 モチーフ・いろ図鑑</button>
+            <button data-dexmode="lookalike" class="dex-mode-btn" type="button">⚠️ そっくり国旗くらべ</button>
+          </div>
+
+          <!-- サブタブ（大陸タブ または モチーフ8章タブ） -->
           <div id="dex-tabs" class="dex-tabs"></div>
 
-          <!-- 国旗グリッド一覧 -->
+          <!-- モチーフ解説バナー（モチーフモード時のみ表示） -->
+          <div id="dex-motif-banner" class="dex-motif-banner hidden"></div>
+
+          <!-- 国旗グリッド／そっくり比較一覧 -->
           <div id="dex-grid" class="dex-grid"></div>
         </div>
       </div>

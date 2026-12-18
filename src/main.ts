@@ -1,12 +1,29 @@
-import { ALL_COUNTRIES, COURSE_LABELS } from './countries';
+import { ALL_COUNTRIES, COUNTRY_BY_CODE, COURSE_LABELS } from './countries';
 import { AVATARS, SugorokuEngine } from './gameEngine';
+import { LOOKALIKE_GROUPS, MOTIF_CATEGORIES, MotifCategoryId } from './kenteiEncyclopedia';
+import {
+  buildKenteiDrillQuestions,
+  buildKenteiExamQuestions,
+  KENTEI_DRILLS,
+  KENTEI_GRADES,
+  KenteiRuntimeQuestion
+} from './kenteiEngine';
 import { KidSoundEngine } from './sound';
-import { AvatarDef, BoardTile, CountryData, CourseId, QuizQuestion, RegionId } from './types';
+import {
+  AvatarDef,
+  BoardTile,
+  CountryData,
+  CourseId,
+  KenteiDrillId,
+  KenteiGradeId,
+  QuizQuestion,
+  RegionId,
+  WrittenAnswerStyle
+} from './types';
 import { renderMiniWorldMapHtml } from './worldMapSvg';
 
 // 7列×5行グリッドの外周20マス時計回り配置 (row 1..5, col 1..7)
 const GRID_POS_20: Array<{ col: number; row: number }> = [
-  // 上辺 7マス
   { col: 1, row: 1 },
   { col: 2, row: 1 },
   { col: 3, row: 1 },
@@ -14,11 +31,9 @@ const GRID_POS_20: Array<{ col: number; row: number }> = [
   { col: 5, row: 1 },
   { col: 6, row: 1 },
   { col: 7, row: 1 },
-  // 右辺 3マス
   { col: 7, row: 2 },
   { col: 7, row: 3 },
   { col: 7, row: 4 },
-  // 下辺 7マス
   { col: 7, row: 5 },
   { col: 6, row: 5 },
   { col: 5, row: 5 },
@@ -26,11 +41,38 @@ const GRID_POS_20: Array<{ col: number; row: number }> = [
   { col: 3, row: 5 },
   { col: 2, row: 5 },
   { col: 1, row: 5 },
-  // 左辺 3マス
   { col: 1, row: 4 },
   { col: 1, row: 3 },
   { col: 1, row: 2 }
 ];
+
+type ScreenId =
+  | 'screen-home'
+  | 'screen-setup'
+  | 'screen-board'
+  | 'screen-kentei-menu'
+  | 'screen-kentei-play'
+  | 'screen-kentei-result';
+
+type DexViewMode = 'region' | 'motif' | 'lookalike';
+
+interface KenteiSessionState {
+  mode: 'grade' | 'drill';
+  grade?: KenteiGradeId;
+  drillId?: KenteiDrillId;
+  titleLabel: string;
+  questions: KenteiRuntimeQuestion[];
+  currentIndex: number;
+  correctCount: number;
+  choiceTotal: number;
+  choiceCorrect: number;
+  writtenTotal: number;
+  writtenCorrect: number;
+  missed: KenteiRuntimeQuestion[];
+  answeredCurrent: boolean;
+  // もじパネル入力中の状態（選ばれた tilePool の id リスト）
+  pickedTileIds: number[];
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -57,25 +99,60 @@ class FlagSugorokuApp {
   private extraTurnGranted = false;
   private practiceQuizFromDex = false;
 
-  // 図鑑フィルター＆詳細表示中の国状態
+  // 図鑑モード＆フィルター状態
+  private dexMode: DexViewMode = 'region';
   private dexFilter: 'all' | RegionId = 'all';
+  private dexMotifId: MotifCategoryId = 'sun';
   private dexPeekAll = false;
   private activeDetailCountry: CountryData | null = null;
+
+  // 国旗検定モード状態
+  private kenteiQuestionCount: 10 | 30 | 50 = 10;
+  private writtenStyle: WrittenAnswerStyle = 'kana_tiles';
+  private kenteiSession: KenteiSessionState | null = null;
 
   constructor() {
     this.sound.voiceEnabled = this.engine.save.voiceEnabled;
     this.sound.sfxEnabled = this.engine.save.sfxEnabled;
+    this.writtenStyle = this.engine.save.writtenStyle || 'kana_tiles';
 
     this.checkIncomingSaveHash();
     this.bindHeaderEvents();
+    this.initHomeScreen();
     this.initSetupScreen();
     this.bindBoardEvents();
+    this.initKenteiScreens();
     this.bindModalEvents();
+    this.updateDexCounter();
+    this.renderHomeBadgeShelf();
+  }
+
+  private switchScreen(target: ScreenId): void {
+    const allScreens: ScreenId[] = [
+      'screen-home',
+      'screen-setup',
+      'screen-board',
+      'screen-kentei-menu',
+      'screen-kentei-play',
+      'screen-kentei-result'
+    ];
+    for (const sid of allScreens) {
+      document.getElementById(sid)!.classList.toggle('hidden', sid !== target);
+    }
+
+    document.getElementById('btn-back-home')!.classList.toggle('hidden', target === 'screen-home');
+    document.getElementById('btn-back-title')!.classList.toggle('hidden', target !== 'screen-board');
+
+    if (target === 'screen-home') {
+      this.renderHomeBadgeShelf();
+    } else if (target === 'screen-kentei-menu') {
+      this.renderKenteiMenuCards();
+    }
     this.updateDexCounter();
   }
 
   /**
-   * 別端末から共有された #save=... 付きURLで開かれた場合、図鑑データを自動合算して引き継ぐ
+   * 別端末から共有された #save=... 付きURLで開かれた場合、図鑑＆検定バッジを自動合算して引き継ぐ
    */
   private checkIncomingSaveHash(): void {
     const hash = window.location.hash || '';
@@ -83,14 +160,14 @@ class FlagSugorokuApp {
     if (!m) return;
 
     const res = this.engine.importAndMergeSaveCode(m[1]);
-    // 引き継ぎ後はURLからハッシュを消してクリーンな状態に戻す
     history.replaceState(null, '', window.location.pathname + window.location.search);
     if (res.ok) {
       setTimeout(() => {
-        this.openDexModal();
+        this.renderHomeBadgeShelf();
+        this.openDexModal('region');
         const sub = document.getElementById('dex-subtitle');
         if (sub) {
-          sub.textContent = `🎉 ずかんデータを ひきつぎました！（あつめた くに：${this.engine.getVisitedCount()} / ${ALL_COUNTRIES.length} かこく）`;
+          sub.textContent = `🎉 ずかん＆けんていデータを ひきつぎました！（あつめた くに：${this.engine.getVisitedCount()} / ${ALL_COUNTRIES.length}）`;
         }
       }, 150);
     }
@@ -99,8 +176,7 @@ class FlagSugorokuApp {
   private bindHeaderEvents(): void {
     const voiceBtn = document.getElementById('btn-toggle-voice')!;
     const syncVoiceBtn = () => {
-      const label =
-        this.sound.activeVoiceName === 'きりたん' ? 'きりたん' : 'こえ';
+      const label = this.sound.activeVoiceName === 'きりたん' ? 'きりたん' : 'こえ';
       voiceBtn.textContent = this.sound.voiceEnabled ? `🔊 ${label} ON` : `🔇 ${label} OFF`;
       voiceBtn.classList.toggle('active', this.sound.voiceEnabled);
     };
@@ -123,9 +199,14 @@ class FlagSugorokuApp {
       syncVoiceBtn();
     });
 
+    document.getElementById('btn-back-home')!.addEventListener('click', () => {
+      this.sound.stopSpeech();
+      this.switchScreen('screen-home');
+    });
+
     document.getElementById('btn-back-title')!.addEventListener('click', () => {
       this.sound.stopSpeech();
-      this.showSetupScreen();
+      this.switchScreen('screen-setup');
     });
 
     document.getElementById('btn-open-dex')!.addEventListener('click', () => {
@@ -139,7 +220,44 @@ class FlagSugorokuApp {
     document.getElementById('lbl-dex-count')!.textContent = `${cnt} / ${ALL_COUNTRIES.length}`;
   }
 
-  // ===== ① セットアップ画面 =====
+  // ===== ⓪ 新ホーム画面 =====
+
+  private initHomeScreen(): void {
+    document.getElementById('btn-go-sugoroku')!.addEventListener('click', () => {
+      this.sound.unlock();
+      this.sound.playStepHop(1);
+      this.switchScreen('screen-setup');
+    });
+
+    document.getElementById('btn-go-kentei')!.addEventListener('click', () => {
+      this.sound.unlock();
+      this.sound.playStepHop(3);
+      this.switchScreen('screen-kentei-menu');
+    });
+
+    document.getElementById('btn-go-dex-home')!.addEventListener('click', () => {
+      this.sound.unlock();
+      this.sound.playStepHop(5);
+      this.openDexModal('motif');
+    });
+  }
+
+  private renderHomeBadgeShelf(): void {
+    const shelf = document.getElementById('home-badge-shelf')!;
+    shelf.innerHTML = '';
+
+    for (const g of KENTEI_GRADES) {
+      const prog = this.engine.getKenteiProgress(g.id);
+      const earned = prog.passedMini || prog.passedMock;
+      const pill = document.createElement('div');
+      pill.className = `grade-medal-pill ${earned ? 'earned' : ''}`;
+      const crown = prog.passedMock ? '🏆' : prog.passedMini ? '🏅' : '⚪';
+      pill.textContent = `${crown} ${g.id}きゅう ${earned ? 'ごうかく！' : 'チャレンジ前'}`;
+      shelf.appendChild(pill);
+    }
+  }
+
+  // ===== ① すごろくセットアップ画面 =====
 
   private initSetupScreen(): void {
     const p1Btn = document.getElementById('btn-p1-mode')!;
@@ -235,17 +353,9 @@ class FlagSugorokuApp {
     }
   }
 
-  private showSetupScreen(): void {
-    document.getElementById('screen-setup')!.classList.remove('hidden');
-    document.getElementById('screen-board')!.classList.add('hidden');
-    document.getElementById('btn-back-title')!.classList.add('hidden');
-    this.updateDexCounter();
-  }
-
   // ===== ② すごろくボード画面 =====
 
   private startNewBoardGame(course: CourseId): void {
-    // 2人プレイで同じコマだったら2Pを自動でずらして見分けやすくする
     if (this.playerCount === 2 && this.p1Avatar.id === this.p2Avatar.id) {
       this.p2Avatar = AVATARS.find((a) => a.id !== this.p1Avatar.id) || AVATARS[1];
     }
@@ -253,12 +363,8 @@ class FlagSugorokuApp {
     this.engine.startMatch(course, this.playerCount, this.p1Avatar, this.p2Avatar, 3);
     this.isRolling = false;
 
-    document.getElementById('screen-setup')!.classList.add('hidden');
-    document.getElementById('screen-board')!.classList.remove('hidden');
-    document.getElementById('btn-back-title')!.classList.remove('hidden');
-
+    this.switchScreen('screen-board');
     this.renderBoard();
-    this.updateDexCounter();
     this.preloadBoardVoices();
 
     const goalCountry = this.engine.tiles[this.engine.goalTileIdx].country;
@@ -337,7 +443,6 @@ class FlagSugorokuApp {
         <div class="tokens-holder" data-token-slot="${i}"></div>
       `;
 
-      // マスをタッチしたらその国の名前を教えてくれる親切機能（移動中でないとき）
       div.addEventListener('click', () => {
         if (this.isRolling) return;
         this.sound.unlock();
@@ -351,7 +456,6 @@ class FlagSugorokuApp {
       layer.appendChild(div);
     }
 
-    // プレイヤーコマの配置
     for (const p of this.engine.players) {
       const slot = layer.querySelector(`[data-token-slot="${p.pos}"]`);
       if (slot) {
@@ -363,7 +467,6 @@ class FlagSugorokuApp {
       }
     }
 
-    // 目的地バナー更新
     const goalCountry = this.engine.tiles[this.engine.goalTileIdx].country;
     (document.getElementById('goal-flag-img') as HTMLImageElement).src = `./flags/${goalCountry.code}.svg`;
     document.getElementById('goal-country-name')!.textContent = goalCountry.name;
@@ -372,7 +475,6 @@ class FlagSugorokuApp {
       this.engine.targetGoalCount
     )} / ${this.engine.targetGoalCount}`;
 
-    // プレイヤースコアバー更新
     const pBar = document.getElementById('players-bar')!;
     pBar.innerHTML = '';
     this.engine.players.forEach((p, idx) => {
@@ -401,7 +503,7 @@ class FlagSugorokuApp {
     document.getElementById('btn-roll-dice')!.addEventListener('click', () => {
       if (this.isRolling) return;
       this.sound.unlock();
-      this.handleRollDice();
+      void this.handleRollDice();
     });
   }
 
@@ -412,7 +514,6 @@ class FlagSugorokuApp {
     const diceFace = document.getElementById('dice-face')!;
     diceBtn.disabled = true;
 
-    // サイコロがコロコロ回るアニメーション
     for (let i = 0; i < 9; i++) {
       diceFace.textContent = String(1 + Math.floor(Math.random() * 6));
       this.sound.playDiceTick();
@@ -436,12 +537,10 @@ class FlagSugorokuApp {
       this.sound.playStepHop(s);
       this.renderBoard();
 
-      // 通過した国も「出会った国」として★1図鑑オープン（旅するほどどんどん国旗が集まる喜び！）
       const currentTile = this.engine.tiles[player.pos];
       this.engine.markCountryVisited(currentTile.country.code);
       this.updateDexCounter();
 
-      // 目的地に到達または通過したらゴールボーナス！
       if (player.pos === this.engine.goalTileIdx && !passedGoal) {
         passedGoal = true;
         const isExactStop = s === steps;
@@ -462,7 +561,6 @@ class FlagSugorokuApp {
         this.engine.pickNextGoalTile(player.pos);
         this.renderBoard();
       } else if (s < steps && s === Math.ceil(steps / 2) && Math.random() < 0.35) {
-        // 移動途中の楽しいミニハプニング
         player.stars += 1;
         await this.showTravelToast(
           `${currentTile.country.icon} ${currentTile.country.name}を つうか！ おみやげ +1⭐`,
@@ -474,7 +572,6 @@ class FlagSugorokuApp {
       }
     }
 
-    // 止まったマスのイベントを発動！
     const landedTile = this.engine.tiles[player.pos];
     await this.triggerTileEvent(landedTile);
   }
@@ -491,7 +588,6 @@ class FlagSugorokuApp {
     const player = this.engine.getCurrentPlayer();
 
     if (tile.kind === 'animal_dash') {
-      // どうぶつダッシュマス：国の生き物・乗り物と一緒にさらに2〜3マス進む！
       const jump = 2 + Math.floor(Math.random() * 2);
       player.stars += 2;
       this.engine.markCountryVisited(tile.country.code, false, true);
@@ -518,12 +614,611 @@ class FlagSugorokuApp {
       return;
     }
 
-    // 通常の国マス：首都クイズ または 特徴クイズ
     const q = this.engine.createCountryQuiz(tile.country);
     this.openQuizModal(q, false);
   }
 
-  // ===== ③ クイズ＆イベントモーダル =====
+  // ===== ⑦・⑧・⑨ こっきけんてい（5級〜1級 ＆ モチーフ特訓ドリル） =====
+
+  private initKenteiScreens(): void {
+    // 出題数ピル切替 (10 / 30 / 50)
+    const countBtns = document.querySelectorAll<HTMLButtonElement>('#kentei-count-group .kpill-btn');
+    countBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.sound.unlock();
+        const val = Number(btn.dataset.qcount) as 10 | 30 | 50;
+        this.kenteiQuestionCount = val;
+        countBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        this.renderKenteiMenuCards();
+      });
+    });
+
+    // 記述回答スタイル切替 (kana_tiles / oral_parent)
+    const styleBtns = document.querySelectorAll<HTMLButtonElement>('#kentei-style-group .kpill-btn');
+    const syncStylePills = () => {
+      styleBtns.forEach((b) =>
+        b.classList.toggle('active', b.dataset.wstyle === this.writtenStyle)
+      );
+    };
+    syncStylePills();
+
+    styleBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.sound.unlock();
+        this.writtenStyle = (btn.dataset.wstyle as WrittenAnswerStyle) || 'kana_tiles';
+        this.engine.save.writtenStyle = this.writtenStyle;
+        this.engine.persist();
+        syncStylePills();
+      });
+    });
+
+    // プレイ画面のイベント
+    document.getElementById('btn-kentei-quit')!.addEventListener('click', () => {
+      this.sound.stopSpeech();
+      this.switchScreen('screen-kentei-menu');
+    });
+
+    document.getElementById('btn-kentei-speak')!.addEventListener('click', () => {
+      const q = this.getCurrentKenteiQuestion();
+      if (q) this.sound.speak(q.speechQuestion);
+    });
+
+    // 試験中の記述スタイルワンタッチ切替
+    document.getElementById('btn-kq-switch-style')!.addEventListener('click', () => {
+      const q = this.getCurrentKenteiQuestion();
+      if (!q || !this.kenteiSession || this.kenteiSession.answeredCurrent) return;
+      this.writtenStyle = this.writtenStyle === 'kana_tiles' ? 'oral_parent' : 'kana_tiles';
+      this.engine.save.writtenStyle = this.writtenStyle;
+      this.engine.persist();
+      syncStylePills();
+      this.renderKenteiWrittenInputArea(q);
+    });
+
+    // もじパネル操作ボタン
+    document.getElementById('btn-kana-back')!.addEventListener('click', () => {
+      if (!this.kenteiSession || this.kenteiSession.answeredCurrent) return;
+      if (this.kenteiSession.pickedTileIds.length > 0) {
+        this.kenteiSession.pickedTileIds.pop();
+        this.sound.playDiceTick();
+        const q = this.getCurrentKenteiQuestion();
+        if (q) this.refreshKanaTilesUI(q);
+      }
+    });
+
+    document.getElementById('btn-kana-clear')!.addEventListener('click', () => {
+      if (!this.kenteiSession || this.kenteiSession.answeredCurrent) return;
+      this.kenteiSession.pickedTileIds = [];
+      this.sound.playDiceTick();
+      const q = this.getCurrentKenteiQuestion();
+      if (q) this.refreshKanaTilesUI(q);
+    });
+
+    document.getElementById('btn-kana-submit')!.addEventListener('click', () => {
+      const q = this.getCurrentKenteiQuestion();
+      if (!q || !this.kenteiSession || this.kenteiSession.answeredCurrent) return;
+      const userBuilt = this.buildUserStringFromTiles(q, this.kenteiSession.pickedTileIds);
+      const isOk = userBuilt === (q.writtenAnswer || '');
+      this.submitKenteiAnswer(isOk, userBuilt);
+    });
+
+    // おやこ口頭モードボタン
+    document.getElementById('btn-oral-reveal')!.addEventListener('click', () => {
+      const q = this.getCurrentKenteiQuestion();
+      if (!q) return;
+      document.getElementById('oral-step-think')!.classList.add('hidden');
+      document.getElementById('oral-step-judge')!.classList.remove('hidden');
+      document.getElementById('oral-answer-text')!.textContent =
+        q.writtenDisplayAnswer || q.writtenAnswer || '';
+      this.sound.playStepHop(2);
+    });
+
+    document.getElementById('btn-oral-ok')!.addEventListener('click', () => {
+      this.submitKenteiAnswer(true);
+    });
+
+    document.getElementById('btn-oral-ng')!.addEventListener('click', () => {
+      this.submitKenteiAnswer(false);
+    });
+
+    document.getElementById('btn-kentei-next')!.addEventListener('click', () => {
+      if (!this.kenteiSession) return;
+      this.sound.stopSpeech();
+      this.kenteiSession.currentIndex++;
+      if (this.kenteiSession.currentIndex >= this.kenteiSession.questions.length) {
+        this.finishKenteiSession();
+      } else {
+        this.renderCurrentKenteiQuestion();
+      }
+    });
+
+    // 結果画面ボタン
+    document.getElementById('btn-kentei-retry')!.addEventListener('click', () => {
+      if (!this.kenteiSession) return;
+      if (this.kenteiSession.mode === 'grade' && this.kenteiSession.grade) {
+        this.startKenteiGrade(this.kenteiSession.grade);
+      } else if (this.kenteiSession.drillId) {
+        this.startKenteiDrill(this.kenteiSession.drillId);
+      }
+    });
+
+    document.getElementById('btn-kentei-back-menu')!.addEventListener('click', () => {
+      this.switchScreen('screen-kentei-menu');
+    });
+
+    document.getElementById('btn-kentei-open-dex')!.addEventListener('click', () => {
+      this.openDexModal('motif');
+    });
+
+    this.renderKenteiMenuCards();
+  }
+
+  private renderKenteiMenuCards(): void {
+    const gradeHost = document.getElementById('kentei-grade-list')!;
+    gradeHost.innerHTML = '';
+
+    const modeName =
+      this.kenteiQuestionCount === 10
+        ? 'ミニ検定（10もん）'
+        : `もぎ試験（${this.kenteiQuestionCount}もん）`;
+
+    for (const g of KENTEI_GRADES) {
+      const prog = this.engine.getKenteiProgress(g.id);
+      const best = Math.max(prog.bestMiniPct, prog.bestMockPct);
+      const passed = prog.passedMini || prog.passedMock;
+      const statusText = prog.passedMock
+        ? `🏆 もぎ合格 (${best}%)`
+        : prog.passedMini
+          ? `🏅 ミニ合格 (${best}%)`
+          : best > 0
+            ? `ベスト ${best}%`
+            : '未挑戦';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'kentei-grade-btn';
+      btn.style.borderColor = passed ? '#fab005' : '#dce8f5';
+      btn.innerHTML = `
+        <div>
+          <div class="kg-head">
+            <span class="kg-title">${g.badgeIcon} ${g.title}</span>
+            <span class="kg-status ${passed ? 'passed' : ''}">${statusText}</span>
+          </div>
+          <div class="kg-sub" style="margin-top:6px">${g.subtitle}</div>
+        </div>
+        <div class="kg-start-pill" style="background:${g.themeColor}">
+          ${modeName} スタート ▶
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        this.sound.unlock();
+        this.startKenteiGrade(g.id);
+      });
+      gradeHost.appendChild(btn);
+    }
+
+    const drillHost = document.getElementById('kentei-drill-list')!;
+    drillHost.innerHTML = '';
+    for (const d of KENTEI_DRILLS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'course-btn';
+      btn.style.background = 'linear-gradient(135deg, #f8fbff 0%, #fff9db 100%)';
+      btn.innerHTML = `
+        <span class="course-icon">${d.icon}</span>
+        <div>
+          <div class="course-title">${d.title}</div>
+          <div class="course-sub">${d.subtitle}</div>
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        this.sound.unlock();
+        this.startKenteiDrill(d.id);
+      });
+      drillHost.appendChild(btn);
+    }
+  }
+
+  private startKenteiGrade(grade: KenteiGradeId): void {
+    const meta = KENTEI_GRADES.find((g) => g.id === grade)!;
+    const questions = buildKenteiExamQuestions(grade, this.kenteiQuestionCount);
+    const label =
+      this.kenteiQuestionCount === 10
+        ? `${meta.badgeIcon} ${grade}きゅう ミニ検定`
+        : `${meta.badgeIcon} ${grade}きゅう もぎ試験（${this.kenteiQuestionCount}問）`;
+
+    this.kenteiSession = {
+      mode: 'grade',
+      grade,
+      titleLabel: label,
+      questions,
+      currentIndex: 0,
+      correctCount: 0,
+      choiceTotal: 0,
+      choiceCorrect: 0,
+      writtenTotal: 0,
+      writtenCorrect: 0,
+      missed: [],
+      answeredCurrent: false,
+      pickedTileIds: []
+    };
+
+    this.switchScreen('screen-kentei-play');
+    this.renderCurrentKenteiQuestion();
+  }
+
+  private startKenteiDrill(drillId: KenteiDrillId): void {
+    const meta = KENTEI_DRILLS.find((d) => d.id === drillId)!;
+    const questions = buildKenteiDrillQuestions(drillId, 10);
+
+    this.kenteiSession = {
+      mode: 'drill',
+      drillId,
+      titleLabel: `${meta.icon} ${meta.title}`,
+      questions,
+      currentIndex: 0,
+      correctCount: 0,
+      choiceTotal: 0,
+      choiceCorrect: 0,
+      writtenTotal: 0,
+      writtenCorrect: 0,
+      missed: [],
+      answeredCurrent: false,
+      pickedTileIds: []
+    };
+
+    this.switchScreen('screen-kentei-play');
+    this.renderCurrentKenteiQuestion();
+  }
+
+  private getCurrentKenteiQuestion(): KenteiRuntimeQuestion | null {
+    if (!this.kenteiSession) return null;
+    return this.kenteiSession.questions[this.kenteiSession.currentIndex] || null;
+  }
+
+  private renderCurrentKenteiQuestion(): void {
+    const sess = this.kenteiSession;
+    const q = this.getCurrentKenteiQuestion();
+    if (!sess || !q) return;
+
+    sess.answeredCurrent = false;
+    sess.pickedTileIds = [];
+
+    document.getElementById('kentei-title-badge')!.textContent = sess.titleLabel;
+    document.getElementById('kentei-progress-label')!.textContent =
+      `だい ${sess.currentIndex + 1} / ${sess.questions.length} もん`;
+    const pct = Math.round(((sess.currentIndex + 1) / sess.questions.length) * 100);
+    (document.getElementById('kentei-progress-fill') as HTMLElement).style.width = `${pct}%`;
+    document.getElementById('kentei-score-pill')!.textContent = `⭕ ${sess.correctCount} てん`;
+
+    const formatTag = document.getElementById('kq-format-tag')!;
+    const styleSwitchBtn = document.getElementById('btn-kq-switch-style')!;
+    if (q.format === 'choice4') {
+      formatTag.textContent = `📝 4たく もんだい（${q.grade}きゅうレベル）`;
+      formatTag.classList.remove('written-tag');
+      styleSwitchBtn.classList.add('hidden');
+    } else {
+      formatTag.textContent = `✏️ きじゅつ もんだい（${q.grade}きゅうレベル）`;
+      formatTag.classList.add('written-tag');
+      styleSwitchBtn.classList.remove('hidden');
+    }
+
+    const flagWrap = document.getElementById('kentei-flag-wrap')!;
+    const flagImg = document.getElementById('kentei-flag-img') as HTMLImageElement;
+    if (q.promptFlagCode) {
+      flagWrap.classList.remove('hidden');
+      flagImg.src = `./flags/${q.promptFlagCode}.svg`;
+    } else {
+      flagWrap.classList.add('hidden');
+    }
+
+    document.getElementById('kentei-question-text')!.textContent = q.question;
+    document.getElementById('kentei-feedback-box')!.classList.add('hidden');
+
+    const choicesBox = document.getElementById('kentei-choices-box')!;
+    const kanaBox = document.getElementById('kentei-kana-box')!;
+    const oralBox = document.getElementById('kentei-oral-box')!;
+
+    choicesBox.innerHTML = '';
+    if (q.format === 'choice4' && q.choices) {
+      choicesBox.classList.remove('hidden');
+      kanaBox.classList.add('hidden');
+      oralBox.classList.add('hidden');
+
+      q.choices.forEach((ch, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'choice-btn';
+        const flagHtml = ch.flagCode
+          ? `<img class="choice-flag" src="./flags/${ch.flagCode}.svg" alt="こっき選択肢" />`
+          : '';
+        btn.innerHTML = `
+          <span class="choice-num">${idx + 1}</span>
+          ${flagHtml}
+          <div>${ch.label}</div>
+        `;
+        btn.addEventListener('click', () => {
+          if (sess.answeredCurrent) return;
+          this.handleKenteiChoiceClick(ch.isCorrect, btn);
+        });
+        choicesBox.appendChild(btn);
+      });
+    } else {
+      choicesBox.classList.add('hidden');
+      this.renderKenteiWrittenInputArea(q);
+    }
+
+    const nextBtn = document.getElementById('btn-kentei-next')!;
+    nextBtn.textContent =
+      sess.currentIndex + 1 >= sess.questions.length
+        ? '🏅 けっかはっぴょうを みる！ ▶'
+        : 'つぎの もんだいへ ▶';
+
+    this.sound.preload(['だいせいかい！', 'おしい！ こたえを おしえるね！', q.speechExplanation]);
+    this.sound.speak(q.speechQuestion);
+  }
+
+  private renderKenteiWrittenInputArea(q: KenteiRuntimeQuestion): void {
+    const kanaBox = document.getElementById('kentei-kana-box')!;
+    const oralBox = document.getElementById('kentei-oral-box')!;
+    const styleSwitchBtn = document.getElementById('btn-kq-switch-style')!;
+
+    if (this.writtenStyle === 'kana_tiles') {
+      styleSwitchBtn.textContent = '🗣️ こえ回答（おやこ検定）に きりかえ';
+      kanaBox.classList.remove('hidden');
+      oralBox.classList.add('hidden');
+      this.refreshKanaTilesUI(q);
+    } else {
+      styleSwitchBtn.textContent = '🧩 もじパネル組み立てに きりかえ';
+      kanaBox.classList.add('hidden');
+      oralBox.classList.remove('hidden');
+      document.getElementById('oral-step-think')!.classList.remove('hidden');
+      document.getElementById('oral-step-judge')!.classList.add('hidden');
+    }
+  }
+
+  private buildUserStringFromTiles(q: KenteiRuntimeQuestion, pickedIds: number[]): string {
+    const ans = q.writtenAnswer || '';
+    const pool = q.tilePool || [];
+    let tileCursor = 0;
+    let out = '';
+    for (const ch of [...ans]) {
+      if (ch === '・') {
+        out += '・';
+      } else {
+        const tid = pickedIds[tileCursor++];
+        const found = pool.find((t) => t.id === tid);
+        out += found ? found.char : '';
+      }
+    }
+    return out;
+  }
+
+  private refreshKanaTilesUI(q: KenteiRuntimeQuestion): void {
+    if (!this.kenteiSession) return;
+    const sess = this.kenteiSession;
+    const ans = q.writtenAnswer || '';
+    const pool = q.tilePool || [];
+    const requiredLetters = [...ans].filter((ch) => ch !== '・').length;
+
+    const slotsHost = document.getElementById('kentei-answer-slots')!;
+    slotsHost.innerHTML = '';
+
+    let letterIdx = 0;
+    for (const targetCh of [...ans]) {
+      const slot = document.createElement('div');
+      if (targetCh === '・') {
+        slot.className = 'kana-slot fixed-dot';
+        slot.textContent = '・';
+      } else {
+        const myOrder = letterIdx++;
+        const pickedId = sess.pickedTileIds[myOrder];
+        const tileObj = pickedId !== undefined ? pool.find((t) => t.id === pickedId) : undefined;
+        const isCursor = myOrder === sess.pickedTileIds.length;
+        slot.className = `kana-slot ${tileObj ? 'filled' : ''} ${isCursor ? 'active-cursor' : ''}`;
+        slot.textContent = tileObj ? tileObj.char : '';
+        if (tileObj) {
+          // 埋まっている枠をタッチしたらその文字を取り消せる
+          slot.addEventListener('click', () => {
+            if (sess.answeredCurrent) return;
+            sess.pickedTileIds.splice(myOrder, 1);
+            this.sound.playDiceTick();
+            this.refreshKanaTilesUI(q);
+          });
+        }
+      }
+      slotsHost.appendChild(slot);
+    }
+
+    const poolHost = document.getElementById('kentei-tile-pool')!;
+    poolHost.innerHTML = '';
+    for (const tile of pool) {
+      const used = sess.pickedTileIds.includes(tile.id);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `kana-tile-btn ${used ? 'used' : ''}`;
+      b.textContent = tile.char;
+      b.disabled = used || sess.answeredCurrent;
+      b.addEventListener('click', () => {
+        if (sess.answeredCurrent || sess.pickedTileIds.length >= requiredLetters) return;
+        sess.pickedTileIds.push(tile.id);
+        this.sound.playStepHop(sess.pickedTileIds.length);
+        this.refreshKanaTilesUI(q);
+      });
+      poolHost.appendChild(b);
+    }
+
+    const submitBtn = document.getElementById('btn-kana-submit') as HTMLButtonElement;
+    submitBtn.disabled = sess.pickedTileIds.length < requiredLetters || sess.answeredCurrent;
+  }
+
+  private handleKenteiChoiceClick(isCorrect: boolean, clickedBtn: HTMLButtonElement): void {
+    const q = this.getCurrentKenteiQuestion();
+    if (!q || !q.choices) return;
+
+    const allBtns = document.querySelectorAll<HTMLButtonElement>('#kentei-choices-box .choice-btn');
+    allBtns.forEach((b, idx) => {
+      b.disabled = true;
+      if (q.choices![idx].isCorrect) {
+        b.classList.add('correct');
+      } else if (b === clickedBtn) {
+        b.classList.add('wrong');
+      }
+    });
+
+    this.submitKenteiAnswer(isCorrect);
+  }
+
+  private submitKenteiAnswer(isCorrect: boolean, userWrittenText?: string): void {
+    const sess = this.kenteiSession;
+    const q = this.getCurrentKenteiQuestion();
+    if (!sess || !q || sess.answeredCurrent) return;
+
+    sess.answeredCurrent = true;
+    if (q.format === 'choice4') {
+      sess.choiceTotal++;
+      if (isCorrect) sess.choiceCorrect++;
+    } else {
+      sess.writtenTotal++;
+      if (isCorrect) sess.writtenCorrect++;
+    }
+
+    // 記述エリアをロック／整理
+    document.getElementById('btn-kq-switch-style')!.classList.add('hidden');
+    if (q.format === 'written') {
+      document.getElementById('kentei-oral-box')!.classList.add('hidden');
+      if (this.writtenStyle === 'kana_tiles') {
+        this.refreshKanaTilesUI(q);
+      }
+    }
+
+    // 回答後は対象国の国旗を大きく見せる
+    const flagWrap = document.getElementById('kentei-flag-wrap')!;
+    const flagImg = document.getElementById('kentei-flag-img') as HTMLImageElement;
+    flagWrap.classList.remove('hidden');
+    flagImg.src = `./flags/${q.answerFlagCode}.svg`;
+
+    const ansCountry = COUNTRY_BY_CODE[q.answerFlagCode];
+    const headline = document.getElementById('kentei-feedback-headline')!;
+    const detail = document.getElementById('kentei-feedback-detail')!;
+
+    if (isCorrect) {
+      sess.correctCount++;
+      this.sound.playCorrect();
+      if (ansCountry) {
+        // 検定で正解した国も図鑑オープン＆特徴スター付与で図鑑が連動して育つ！
+        this.engine.markCountryVisited(ansCountry.code, false, true);
+        this.updateDexCounter();
+      }
+      headline.textContent = '⭕ だいせいかい！！ さすが こっきはかせ！';
+      headline.style.color = '#2b8a3e';
+      const expParts = Array.isArray(q.speechExplanation)
+        ? q.speechExplanation
+        : [q.speechExplanation];
+      this.sound.speak(['だいせいかい！', ...expParts]);
+    } else {
+      sess.missed.push(q);
+      this.sound.playGentleTry();
+      if (ansCountry) {
+        this.engine.markCountryVisited(ansCountry.code, false, false);
+        this.updateDexCounter();
+      }
+      const rightLabel =
+        q.format === 'written'
+          ? q.writtenDisplayAnswer || q.writtenAnswer || ''
+          : q.choices?.find((c) => c.isCorrect)?.label || '';
+      const yourNote = userWrittenText ? `（つくった もじ：${userWrittenText}）` : '';
+      headline.textContent = `💡 おしい！ せいかいは「${rightLabel}」だよ！ ${yourNote}`;
+      headline.style.color = '#e67700';
+      const expParts = Array.isArray(q.speechExplanation)
+        ? q.speechExplanation
+        : [q.speechExplanation];
+      this.sound.speak(['おしい！ こたえを おしえるね！', ...expParts]);
+    }
+
+    document.getElementById('kentei-score-pill')!.textContent = `⭕ ${sess.correctCount} てん`;
+
+    detail.innerHTML = `
+      <div class="fact-highlight">
+        ${ansCountry ? `<div>🏳️ <strong>${ansCountry.name}</strong>（しゅと：${ansCountry.capital}）</div>` : ''}
+        <div style="margin-top:4px">📖 ${q.explanation}</div>
+      </div>
+      ${ansCountry ? renderMiniWorldMapHtml(ansCountry) : ''}
+    `;
+    document.getElementById('kentei-feedback-box')!.classList.remove('hidden');
+  }
+
+  private finishKenteiSession(): void {
+    const sess = this.kenteiSession;
+    if (!sess) return;
+
+    const total = sess.questions.length;
+    const pct = Math.round((sess.correctCount / total) * 100);
+    const passed = pct >= 80;
+
+    if (sess.mode === 'grade' && sess.grade) {
+      this.engine.recordKenteiResult(sess.grade, total >= 30, pct);
+    }
+
+    const cert = document.getElementById('kentei-cert-card')!;
+    cert.classList.toggle('passed', passed);
+
+    const passNeeded = Math.ceil(total * 0.8);
+    const breakdownParts: string[] = [];
+    if (sess.choiceTotal > 0) {
+      breakdownParts.push(`4たく：${sess.choiceCorrect} / ${sess.choiceTotal} もん`);
+    }
+    if (sess.writtenTotal > 0) {
+      breakdownParts.push(`きじゅつ：${sess.writtenCorrect} / ${sess.writtenTotal} もん`);
+    }
+
+    cert.innerHTML = `
+      <div class="cert-headline">
+        ${passed ? `🎉 ${sess.titleLabel} ごうかく！！ 🏅` : `👏 ナイスチャレンジ！（あと ${Math.max(1, passNeeded - sess.correctCount)} もんで ごうかく！）`}
+      </div>
+      <div class="cert-score-big">${sess.correctCount} / ${total} てん（${pct}%）</div>
+      <div class="cert-breakdown">
+        ごうかくライン：80%（${passNeeded}てん以上） ${breakdownParts.length > 0 ? `／ 内訳 ${breakdownParts.join(' ・ ')}` : ''}
+      </div>
+    `;
+
+    const revSec = document.getElementById('kentei-review-section')!;
+    const revList = document.getElementById('kentei-review-list')!;
+    revList.innerHTML = '';
+
+    if (sess.missed.length === 0) {
+      revSec.classList.add('hidden');
+    } else {
+      revSec.classList.remove('hidden');
+      for (const mq of sess.missed) {
+        const rightLabel =
+          mq.format === 'written'
+            ? mq.writtenDisplayAnswer || mq.writtenAnswer || ''
+            : mq.choices?.find((c) => c.isCorrect)?.label || '';
+
+        const row = document.createElement('div');
+        row.className = 'review-row';
+        row.innerHTML = `
+          <img class="review-flag" src="./flags/${mq.answerFlagCode}.svg" alt="こっき" />
+          <div class="review-body">
+            <div class="review-q">${mq.question}</div>
+            <div class="review-a">⭕ こたえ：${rightLabel}</div>
+            <div class="review-exp">${mq.explanation}</div>
+          </div>
+        `;
+        revList.appendChild(row);
+      }
+    }
+
+    this.switchScreen('screen-kentei-result');
+    if (passed) {
+      this.sound.playGoalFanfare();
+      this.sound.speak('ゴール たっせい おめでとう！ ずかんが たくさん ふえたよ！ とっても よく がんばったね！');
+    } else {
+      this.sound.playCorrect();
+    }
+  }
+
+  // ===== ③ すごろくクイズ＆イベントモーダル =====
 
   private openQuizModal(q: QuizQuestion, isDexPractice: boolean): void {
     this.activeQuiz = q;
@@ -547,7 +1242,6 @@ class FlagSugorokuApp {
 
     if (q.kind === 'plane_warp') {
       badge.textContent = '✈️ ひこうき ワープチャンス！';
-      // 選択肢に国旗が並ぶので上の単体国旗は隠す
       flagWrap.classList.add('hidden');
     } else if (q.kind === 'flag_zoom') {
       badge.textContent = '🔍 こっきはかせ ボーナス！（あたると もう1かい！）';
@@ -596,7 +1290,6 @@ class FlagSugorokuApp {
     });
 
     modal.classList.remove('hidden');
-    // 回答クリック時にゼロ遅延で再生できるよう解説音声を先行デコードしておく
     this.sound.preload([
       'だいせいかい！',
       'おしい！ こたえを おしえるね！',
@@ -620,7 +1313,6 @@ class FlagSugorokuApp {
       }
     });
 
-    // ズームアップしていた国旗を全体表示に戻し、飛行機クイズでも正解国旗を見せる
     const flagWrap = document.getElementById('quiz-flag-wrap')!;
     const flagFrame = document.getElementById('quiz-flag-frame')!;
     const flagImg = document.getElementById('quiz-flag-img') as HTMLImageElement;
@@ -667,7 +1359,6 @@ class FlagSugorokuApp {
 
       this.sound.speak(['だいせいかい！', countryExplainSpeech(c)]);
     } else {
-      // 間違えても絶対に減点せず、優しく正解を教えて国旗スタンプ＋1スターあげる
       this.sound.playGentleTry();
       this.engine.markCountryVisited(c.code, false, false);
       if (!this.practiceQuizFromDex && player) {
@@ -708,8 +1399,7 @@ class FlagSugorokuApp {
 
       if (this.practiceQuizFromDex) {
         this.practiceQuizFromDex = false;
-        this.renderDexGrid();
-        // 個別の国詳細カードを開いたまま最新の★ランク表示に更新する
+        this.renderDexContent();
         if (
           this.activeDetailCountry &&
           !document.getElementById('country-detail-modal')!.classList.contains('hidden')
@@ -719,7 +1409,6 @@ class FlagSugorokuApp {
         return;
       }
 
-      // 規定ゴール回数に達していたら表彰式を表示！
       if (
         this.engine.targetGoalCount > 0 &&
         this.engine.totalGoalsThisMatch >= this.engine.targetGoalCount
@@ -743,10 +1432,8 @@ class FlagSugorokuApp {
       }
     });
 
-    // 表彰式ボタン
     document.getElementById('btn-award-continue')!.addEventListener('click', () => {
       document.getElementById('award-modal')!.classList.add('hidden');
-      // さらに+3ゴール延長してそのまま旅を続けられる
       this.engine.targetGoalCount += 3;
       this.engine.advanceTurn();
       this.renderBoard();
@@ -755,15 +1442,25 @@ class FlagSugorokuApp {
     document.getElementById('btn-award-dex')!.addEventListener('click', () => {
       document.getElementById('award-modal')!.classList.add('hidden');
       this.engine.targetGoalCount += 3;
-      this.openDexModal();
+      this.openDexModal('region');
     });
 
     document.getElementById('btn-award-title')!.addEventListener('click', () => {
       document.getElementById('award-modal')!.classList.add('hidden');
-      this.showSetupScreen();
+      this.switchScreen('screen-setup');
     });
 
-    // 図鑑閉じる・引き継ぎURLコピー・練習全表示トグル
+    // 図鑑の3モード切替ボタン
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('#dex-mode-bar .dex-mode-btn');
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.dexMode = (btn.dataset.dexmode as DexViewMode) || 'region';
+        modeBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        this.renderDexContent();
+      });
+    });
+
+    // 引き継ぎURLコピー
     const shareBtn = document.getElementById('btn-share-save')!;
     shareBtn.addEventListener('click', async () => {
       const code = this.engine.exportSaveCode();
@@ -780,7 +1477,7 @@ class FlagSugorokuApp {
           shareBtn.classList.remove('copied');
         }, 3200);
       } catch {
-        window.prompt('このURLをコピーして、スマホやタブレットで開くと図鑑が引き継がれます：', shareUrl);
+        window.prompt('このURLをコピーして、スマホやタブレットで開くと図鑑＆検定バッジが引き継がれます：', shareUrl);
       }
     });
 
@@ -793,10 +1490,10 @@ class FlagSugorokuApp {
     peekBtn.addEventListener('click', () => {
       this.dexPeekAll = !this.dexPeekAll;
       peekBtn.textContent = this.dexPeekAll
-        ? '🔍 197かこく ぜんぶ みる：ON'
-        : '🔍 197かこく ぜんぶ みる：OFF';
+        ? `🔍 ${ALL_COUNTRIES.length} ぜんぶ みる：ON`
+        : `🔍 ${ALL_COUNTRIES.length} ぜんぶ みる：OFF`;
       peekBtn.classList.toggle('active', this.dexPeekAll);
-      this.renderDexGrid();
+      this.renderDexContent();
     });
 
     document.getElementById('btn-close-detail')!.addEventListener('click', () => {
@@ -816,7 +1513,7 @@ class FlagSugorokuApp {
 
     let html = `
       <div style="font-size:16px; font-weight:800; color:#1565c0">
-        今回の たびで あたらしく <strong>${newCnt} かこく</strong> みつけたよ！（ずかん 合計 ${totalVisited} / 197 かこく）
+        今回の たびで あたらしく <strong>${newCnt}</strong> みつけたよ！（ずかん 合計 ${totalVisited} / ${ALL_COUNTRIES.length}）
       </div>
     `;
 
@@ -829,7 +1526,6 @@ class FlagSugorokuApp {
         </div>
       `;
     } else {
-      // 2人とも素敵な賞がもらえて笑顔で終われる表彰！
       const [p1, p2] = this.engine.players;
       const p1Title =
         p1.stars >= p2.stars ? '👑 ワールド・チャンピオン賞！' : '🌟 こっき＆しゅと たんけん賞！';
@@ -856,25 +1552,47 @@ class FlagSugorokuApp {
     );
   }
 
-  // ===== ⑤ しゃべる197か国図鑑 =====
+  // ===== ⑤ 進化版：しゃべる198 ＆ モチーフ・そっくり国旗図鑑 =====
 
-  private openDexModal(): void {
-    this.renderDexTabs();
-    this.renderDexGrid();
+  private openDexModal(initialMode?: DexViewMode): void {
+    if (initialMode) {
+      this.dexMode = initialMode;
+      const modeBtns = document.querySelectorAll<HTMLButtonElement>('#dex-mode-bar .dex-mode-btn');
+      modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.dexmode === this.dexMode));
+    }
+    this.renderDexContent();
     document.getElementById('dex-modal')!.classList.remove('hidden');
   }
 
-  private renderDexTabs(): void {
+  private renderDexContent(): void {
+    const peekBtn = document.getElementById('btn-toggle-dex-peek')!;
+    peekBtn.classList.toggle('hidden', this.dexMode !== 'region');
+
+    if (this.dexMode === 'region') {
+      document.getElementById('dex-motif-banner')!.classList.add('hidden');
+      this.renderDexRegionTabs();
+      this.renderDexRegionGrid();
+    } else if (this.dexMode === 'motif') {
+      this.renderDexMotifTabs();
+      this.renderDexMotifGrid();
+    } else {
+      document.getElementById('dex-tabs')!.innerHTML = '';
+      this.renderDexLookalikeGrid();
+    }
+  }
+
+  private renderDexRegionTabs(): void {
     const tabsHost = document.getElementById('dex-tabs')!;
     tabsHost.innerHTML = '';
 
+    const countByRegion = (r: RegionId) => ALL_COUNTRIES.filter((c) => c.region === r).length;
     const tabs: Array<{ id: 'all' | RegionId; label: string }> = [
       { id: 'all', label: `🌍 ぜんぶ (${ALL_COUNTRIES.length})` },
-      { id: 'asia', label: '🐼 アジア (47)' },
-      { id: 'europe', label: '🏰 ヨーロッパ (45)' },
-      { id: 'africa', label: '🦁 アフリカ (54)' },
-      { id: 'north_america', label: '🏝️ きたアメリカ・カリブ (23)' },
-      { id: 'south_oceania', label: '🦘 みなみアメリカ・オセアニア (28)' }
+      { id: 'asia', label: `🐼 アジア (${countByRegion('asia')})` },
+      { id: 'europe', label: `🏰 ヨーロッパ (${countByRegion('europe')})` },
+      { id: 'africa', label: `🦁 アフリカ (${countByRegion('africa')})` },
+      { id: 'north_america', label: `🏝️ きたアメリカ・カリブ (${countByRegion('north_america')})` },
+      { id: 'south_oceania', label: `🦘 みなみアメリカ・オセアニア (${countByRegion('south_oceania')})` }
     ];
 
     for (const t of tabs) {
@@ -884,15 +1602,16 @@ class FlagSugorokuApp {
       btn.textContent = t.label;
       btn.addEventListener('click', () => {
         this.dexFilter = t.id;
-        this.renderDexTabs();
-        this.renderDexGrid();
+        this.renderDexRegionTabs();
+        this.renderDexRegionGrid();
       });
       tabsHost.appendChild(btn);
     }
   }
 
-  private renderDexGrid(): void {
+  private renderDexRegionGrid(): void {
     const grid = document.getElementById('dex-grid')!;
+    grid.className = 'dex-grid';
     grid.innerHTML = '';
 
     const list =
@@ -902,7 +1621,7 @@ class FlagSugorokuApp {
 
     const visitedInFilter = list.filter((c) => this.engine.getCountryProgress(c.code).visited).length;
     document.getElementById('dex-subtitle')!.textContent =
-      `このエリアの あつめた くに：${visitedInFilter} / ${list.length} かこく（こっきを タッチすると こえで おしえてくれるよ！）`;
+      `このエリアの あつめた くに：${visitedInFilter} / ${list.length}（こっきを タッチすると こえで おしえてくれるよ！）`;
 
     for (const c of list) {
       const prog = this.engine.getCountryProgress(c.code);
@@ -941,11 +1660,135 @@ class FlagSugorokuApp {
     }
   }
 
-  private openCountryDetail(c: CountryData, autoSpeak = true): void {
+  private renderDexMotifTabs(): void {
+    const tabsHost = document.getElementById('dex-tabs')!;
+    tabsHost.innerHTML = '';
+
+    for (const cat of MOTIF_CATEGORIES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `dex-tab-btn ${this.dexMotifId === cat.id ? 'active' : ''}`;
+      btn.textContent = `${cat.icon} ${cat.title}`;
+      btn.addEventListener('click', () => {
+        this.dexMotifId = cat.id;
+        this.renderDexMotifTabs();
+        this.renderDexMotifGrid();
+      });
+      tabsHost.appendChild(btn);
+    }
+  }
+
+  private renderDexMotifGrid(): void {
+    const cat = MOTIF_CATEGORIES.find((m) => m.id === this.dexMotifId) || MOTIF_CATEGORIES[0];
+    document.getElementById('dex-subtitle')!.textContent =
+      'こっきけんてい対策テキスト！ カードを タッチすると こえで くわしく おしえてくれるよ！';
+
+    const banner = document.getElementById('dex-motif-banner')!;
+    banner.classList.remove('hidden');
+    banner.innerHTML = `
+      <div class="dex-motif-summary">${cat.icon} ${cat.summary}</div>
+      <div class="dex-motif-tip">💡 ${cat.examTip}</div>
+    `;
+
+    const grid = document.getElementById('dex-grid')!;
+    grid.className = 'dex-grid motif-layout';
+    grid.innerHTML = '';
+
+    for (const ent of cat.entries) {
+      const c = COUNTRY_BY_CODE[ent.code];
+      if (!c) continue;
+
+      const card = document.createElement('div');
+      card.className = 'motif-country-card';
+      card.innerHTML = `
+        <div class="mc-top">
+          <img class="mc-flag" src="./flags/${c.code}.svg" alt="${c.name}" loading="lazy" />
+          <div>
+            <div style="font-size:15px; font-weight:900; color:#16325c">${c.name}</div>
+            <div style="font-size:12px; font-weight:800; color:#5c6f87">しゅと：${c.capital}</div>
+            <span class="mc-badge">${ent.badge}</span>
+          </div>
+        </div>
+        <div class="mc-point">${ent.point}</div>
+      `;
+      card.addEventListener('click', () => {
+        this.openCountryDetail(c, true, ent.point);
+      });
+      grid.appendChild(card);
+    }
+  }
+
+  private renderDexLookalikeGrid(): void {
+    document.getElementById('dex-subtitle')!.textContent =
+      '3級〜1級で よく出る「そっくり国旗」12組！ 見分け方の コツを おぼえよう！';
+
+    const banner = document.getElementById('dex-motif-banner')!;
+    banner.classList.remove('hidden');
+    banner.innerHTML = `
+      <div class="dex-motif-summary">⚠️ いろの ならびや 縦横の ながさ、ちいさな マークの ちがいに ちゅうもくしよう！（カードを タッチすると その国の 詳細が ひらくよ）</div>
+    `;
+
+    const grid = document.getElementById('dex-grid')!;
+    grid.className = 'dex-grid lookalike-layout';
+    grid.innerHTML = '';
+
+    for (const grp of LOOKALIKE_GROUPS) {
+      const wrap = document.createElement('div');
+      wrap.className = 'lookalike-group-card';
+
+      const itemsHtml = grp.items
+        .map((it) => {
+          const c = COUNTRY_BY_CODE[it.code];
+          if (!c) return '';
+          return `
+            <div class="lg-item-box" data-c-code="${c.code}" data-c-note="${it.note}">
+              <img class="lg-flag" src="./flags/${c.code}.svg" alt="${c.name}" loading="lazy" />
+              <div style="font-size:15px; font-weight:900; color:#16325c">${c.name}</div>
+              <span class="mc-badge">${it.badge}</span>
+              <div class="mc-point" style="text-align:center">${it.note}</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      wrap.innerHTML = `
+        <div class="lg-title">🔍 ${grp.title}</div>
+        <div class="lg-trick">💡 みわけかた：${grp.secretTrick}</div>
+        <div class="lg-items-row">${itemsHtml}</div>
+      `;
+
+      wrap.querySelectorAll<HTMLElement>('.lg-item-box').forEach((box) => {
+        box.addEventListener('click', () => {
+          const cd = box.dataset.cCode || '';
+          const note = box.dataset.cNote || '';
+          const c = COUNTRY_BY_CODE[cd];
+          if (c) this.openCountryDetail(c, true, note);
+        });
+      });
+
+      grid.appendChild(wrap);
+    }
+  }
+
+  private openCountryDetail(c: CountryData, autoSpeak = true, extraKenteiNote?: string): void {
     this.activeDetailCountry = c;
     const modal = document.getElementById('country-detail-modal')!;
     const host = document.getElementById('detail-content')!;
     const rank = this.engine.getStarRank(c.code);
+
+    // モチーフ図鑑に該当エントリがあれば検定メモも併記する
+    const foundMotifNotes = MOTIF_CATEGORIES.flatMap((mc) =>
+      mc.entries.filter((e) => e.code === c.code).map((e) => `${mc.icon} <strong>${e.badge}：</strong>${e.point}`)
+    );
+    const kenteiNotesHtml =
+      extraKenteiNote || foundMotifNotes.length > 0
+        ? `
+          <div class="fact-highlight" style="width:100%; background:#fff9db; border-color:#fcc419; font-size:14.5px; font-weight:800; line-height:1.55">
+            <div style="color:#b05c00; margin-bottom:3px">🏅 こっきけんてい ポイント！</div>
+            ${foundMotifNotes.length > 0 ? foundMotifNotes.map((n) => `<div>${n}</div>`).join('') : `<div>${extraKenteiNote}</div>`}
+          </div>
+        `
+        : '';
 
     host.innerHTML = `
       <div class="detail-body">
@@ -961,6 +1804,7 @@ class FlagSugorokuApp {
           <div style="margin-top:4px">💡 ${c.fact}</div>
         </div>
 
+        ${kenteiNotesHtml}
         ${renderMiniWorldMapHtml(c)}
 
         <div style="width:100%; display:flex; gap:10px; flex-wrap:wrap">
@@ -980,13 +1824,11 @@ class FlagSugorokuApp {
 
     host.querySelector('#btn-detail-speak')!.addEventListener('click', readAloud);
     host.querySelector('#btn-detail-quiz')!.addEventListener('click', () => {
-      // 個別の国画面は閉じずに開いたまま、最前面にクイズをポップアップさせる
       const q = this.engine.createCountryQuiz(c);
       this.openQuizModal(q, true);
     });
 
     modal.classList.remove('hidden');
-    // 「クイズで れんしゅう！」を押した瞬間にもゼロ遅延で鳴るよう先行デコード
     this.sound.preload([
       `${c.speechName}に とうちゃく！`,
       `${c.speechName}で ゆうめいな ものは どれかな？`,

@@ -5,6 +5,8 @@ import {
   CountryCollectionProgress,
   CountryData,
   CourseId,
+  KenteiGradeId,
+  KenteiGradeProgress,
   PlayerState,
   QuizQuestion,
   SaveCollectionState,
@@ -144,7 +146,9 @@ export class SugorokuEngine {
           progress: parsed.progress || {},
           voiceEnabled: parsed.voiceEnabled ?? true,
           sfxEnabled: parsed.sfxEnabled ?? true,
-          totalGoalsAllTime: parsed.totalGoalsAllTime || 0
+          totalGoalsAllTime: parsed.totalGoalsAllTime || 0,
+          kenteiGrades: parsed.kenteiGrades || {},
+          writtenStyle: parsed.writtenStyle || 'kana_tiles'
         };
       }
     } catch {
@@ -154,7 +158,9 @@ export class SugorokuEngine {
       progress: {},
       voiceEnabled: true,
       sfxEnabled: true,
-      totalGoalsAllTime: 0
+      totalGoalsAllTime: 0,
+      kenteiGrades: {},
+      writtenStyle: 'kana_tiles'
     };
   }
 
@@ -204,13 +210,43 @@ export class SugorokuEngine {
     return isFirstVisit;
   }
 
+  public getKenteiProgress(grade: KenteiGradeId): KenteiGradeProgress {
+    const map = this.save.kenteiGrades || {};
+    return (
+      map[grade] || {
+        passedMini: false,
+        passedMock: false,
+        bestMiniPct: 0,
+        bestMockPct: 0
+      }
+    );
+  }
+
+  public recordKenteiResult(grade: KenteiGradeId, isMock: boolean, pct: number): boolean {
+    if (!this.save.kenteiGrades) this.save.kenteiGrades = {};
+    const prev = this.getKenteiProgress(grade);
+    const passed = pct >= 80;
+    const isNewPass = isMock ? (!prev.passedMock && passed) : (!prev.passedMini && passed);
+
+    this.save.kenteiGrades[grade] = {
+      passedMini: prev.passedMini || (!isMock && passed),
+      passedMock: prev.passedMock || (isMock && passed),
+      bestMiniPct: isMock ? prev.bestMiniPct : Math.max(prev.bestMiniPct, pct),
+      bestMockPct: isMock ? Math.max(prev.bestMockPct, pct) : prev.bestMockPct
+    };
+    this.persist();
+    return isNewPass;
+  }
+
   /**
-   * 全197か国の図鑑進捗（★0〜★3）を別端末へ1タップで移せるコンパクトなURL用コードに書き出す
+   * 全198か国の図鑑進捗＋国旗検定5級〜1級バッジを別端末へ1タップで移せるURL用コードに書き出す
    */
   public exportSaveCode(): string {
-    const packedLen = 3 + Math.ceil(ALL_COUNTRIES.length / 2);
+    const countryBytes = Math.ceil(ALL_COUNTRIES.length / 2);
+    const gradesOrder: KenteiGradeId[] = ['5', '4', '3', '2', '1'];
+    const packedLen = 3 + countryBytes + gradesOrder.length;
     const bytes = new Uint8Array(packedLen);
-    bytes[0] = 1; // format version 1
+    bytes[0] = 2; // format version 2 (198 countries + 5 kentei grades)
     const goals = Math.min(65535, Math.max(0, this.save.totalGoalsAllTime || 0));
     bytes[1] = (goals >> 8) & 0xff;
     bytes[2] = goals & 0xff;
@@ -229,6 +265,16 @@ export class SugorokuEngine {
       }
     }
 
+    gradesOrder.forEach((g, idx) => {
+      const kp = this.getKenteiProgress(g);
+      const best = Math.min(100, Math.max(kp.bestMiniPct, kp.bestMockPct));
+      // bit7: passedMock, bit6: passedMini, bit0..5: Math.round(best / 2) (0..50)
+      bytes[3 + countryBytes + idx] =
+        (kp.passedMock ? 0x80 : 0) |
+        (kp.passedMini ? 0x40 : 0) |
+        (Math.round(best / 2) & 0x3f);
+    });
+
     let bin = '';
     for (let i = 0; i < bytes.length; i++) {
       bin += String.fromCharCode(bytes[i]);
@@ -237,15 +283,18 @@ export class SugorokuEngine {
   }
 
   /**
-   * 引き継ぎURLコードを現在の端末の図鑑データと安全に合算（マージ）する（既存の星は絶対に減らない）
+   * 引き継ぎURLコードを現在の端末の図鑑・検定データと安全に合算（マージ）する（旧v1/新v2両対応）
    */
   public importAndMergeSaveCode(code: string): { ok: boolean; upgradedCount: number } {
     try {
       const b64 = code.replace(/-/g, '+').replace(/_/g, '/');
       const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
       const bin = atob(padded);
-      const expectedLen = 3 + Math.ceil(ALL_COUNTRIES.length / 2);
-      if (bin.length !== expectedLen || bin.charCodeAt(0) !== 1) {
+      const countryBytes = Math.ceil(ALL_COUNTRIES.length / 2);
+      const v1Len = 3 + countryBytes;
+      const v2Len = v1Len + 5;
+      const ver = bin.charCodeAt(0);
+      if ((ver !== 1 || bin.length !== v1Len) && (ver !== 2 || bin.length !== v2Len)) {
         return { ok: false, upgradedCount: 0 };
       }
 
@@ -270,6 +319,25 @@ export class SugorokuEngine {
         if (this.getStarRank(cCode) > beforeRank) {
           upgradedCount++;
         }
+      }
+
+      if (ver === 2) {
+        if (!this.save.kenteiGrades) this.save.kenteiGrades = {};
+        const gradesOrder: KenteiGradeId[] = ['5', '4', '3', '2', '1'];
+        gradesOrder.forEach((g, idx) => {
+          const b = bin.charCodeAt(3 + countryBytes + idx);
+          if (b === 0) return;
+          const prev = this.getKenteiProgress(g);
+          const pct = Math.min(100, (b & 0x3f) * 2);
+          const passedMock = Boolean(b & 0x80);
+          const passedMini = Boolean(b & 0x40);
+          this.save.kenteiGrades![g] = {
+            passedMini: prev.passedMini || passedMini,
+            passedMock: prev.passedMock || passedMock,
+            bestMiniPct: Math.max(prev.bestMiniPct, passedMini ? Math.max(80, pct) : pct),
+            bestMockPct: Math.max(prev.bestMockPct, passedMock ? Math.max(80, pct) : 0)
+          };
+        });
       }
 
       this.persist();

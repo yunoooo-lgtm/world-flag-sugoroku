@@ -56,11 +56,31 @@ export interface CountryCollectionProgress {
   featureMastered: boolean;// ★3: おみやげ特徴クイズ正解
 }
 
+export type KenteiGradeId = '5' | '4' | '3' | '2' | '1';
+
+export type KenteiDrillId =
+  | 'sky_celestial'
+  | 'living_nature'
+  | 'weapon_crown_cross'
+  | 'lookalikes'
+  | 'history_master';
+
+export type WrittenAnswerStyle = 'kana_tiles' | 'oral_parent';
+
+export interface KenteiGradeProgress {
+  passedMini: boolean;     // ミニ検定（10問・80%）合格バッジ
+  passedMock: boolean;     // 本番模擬（30問以上・80%）合格トロフィー
+  bestMiniPct: number;     // ミニ検定最高正答率 (0..100)
+  bestMockPct: number;     // 本番模擬最高正答率 (0..100)
+}
+
 export interface SaveCollectionState {
   progress: Record<string, CountryCollectionProgress>;
   voiceEnabled: boolean;
   sfxEnabled: boolean;
   totalGoalsAllTime: number;
+  kenteiGrades?: Partial<Record<KenteiGradeId, KenteiGradeProgress>>;
+  writtenStyle?: WrittenAnswerStyle;
 }
 
 export interface QuizQuestion {

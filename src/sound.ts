@@ -45,8 +45,10 @@ const CORE_SYSTEM_PHRASES: string[] = [
  */
 export function cleanTextForSpeech(raw: string): string {
   return raw
+    .replace(/【[^】]*】/g, '')
     .replace(/（[^）]*）/g, '')
     .replace(/\([^)]*\)/g, '')
+    .replace(/AK-47/g, 'エーケーよんじゅうなな')
     .replace(/1P/g, 'いちピー')
     .replace(/2P/g, 'にピー')
     .replace(/ワシントンD\.C\./g, 'ワシントンディーシー')

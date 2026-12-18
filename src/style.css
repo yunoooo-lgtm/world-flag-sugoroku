@@ -1653,6 +1653,24 @@ button {
   border-radius: 999px;
 }
 
+.ks-timer-pill {
+  background: #fff9db;
+  border: 2px solid #fcc419;
+  color: #8f4700;
+  font-size: 15px;
+  font-weight: 900;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ks-timer-pill.urgent {
+  background: #fff5f5;
+  border-color: #ff6b6b;
+  color: #c92a2a;
+  animation: goalPulse 1s infinite ease-in-out;
+}
+
 .kentei-question-card {
   background: #ffffff;
   border: 4px solid #bde0fe;

@@ -1,3 +1,5 @@
+import { EXTRA_KENTEI_21 } from './kenteiBank21';
+import { EXTRA_KENTEI_543 } from './kenteiBank543';
 import { KenteiDrillId, KenteiGradeId } from './types';
 
 export interface StaticKenteiQuestion {
@@ -917,5 +919,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     distractorChars: 'アルゼンチンペルーチ',
     answerFlagCode: 'br',
     explanation: '中央の 白い 帯には ポルトガル語で「オルデン・イ・プログレッソ（秩序と進歩）」と 書かれている「ブラジル」だよ！'
-  }
+  },
+  ...EXTRA_KENTEI_543,
+  ...EXTRA_KENTEI_21
 ];

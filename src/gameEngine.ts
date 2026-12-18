@@ -222,17 +222,24 @@ export class SugorokuEngine {
     );
   }
 
-  public recordKenteiResult(grade: KenteiGradeId, isMock: boolean, pct: number): boolean {
+  public recordKenteiResult(
+    grade: KenteiGradeId,
+    isOfficialMock: boolean,
+    pct: number,
+    passThresholdPct = 80
+  ): boolean {
     if (!this.save.kenteiGrades) this.save.kenteiGrades = {};
     const prev = this.getKenteiProgress(grade);
-    const passed = pct >= 80;
-    const isNewPass = isMock ? (!prev.passedMock && passed) : (!prev.passedMini && passed);
+    const passed = pct >= passThresholdPct;
+    const isNewPass = isOfficialMock
+      ? !prev.passedMock && passed
+      : !prev.passedMini && passed;
 
     this.save.kenteiGrades[grade] = {
-      passedMini: prev.passedMini || (!isMock && passed),
-      passedMock: prev.passedMock || (isMock && passed),
-      bestMiniPct: isMock ? prev.bestMiniPct : Math.max(prev.bestMiniPct, pct),
-      bestMockPct: isMock ? Math.max(prev.bestMockPct, pct) : prev.bestMockPct
+      passedMini: prev.passedMini || (!isOfficialMock && passed),
+      passedMock: prev.passedMock || (isOfficialMock && passed),
+      bestMiniPct: isOfficialMock ? prev.bestMiniPct : Math.max(prev.bestMiniPct, pct),
+      bestMockPct: isOfficialMock ? Math.max(prev.bestMockPct, pct) : prev.bestMockPct
     };
     this.persist();
     return isNewPass;

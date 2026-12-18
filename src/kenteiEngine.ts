@@ -29,8 +29,9 @@ export interface KenteiGradeMeta {
   badgeIcon: string;
   title: string;
   subtitle: string;
-  writtenRatio: number; // 0..0.5
-  passRate: number;     // 0.8 (80%)
+  officialCount: number; // 公式本番問題数 (40 / 50 / 60 / 80 / 100)
+  writtenRatio: number;  // 公式記述比率 (0 / 0 / 20/60 / 35/80 / 50/100)
+  passRate: number;      // 公式合格基準 (0.70 / 0.70 / 0.75 / 0.80 / 0.80)
   themeColor: string;
 }
 
@@ -39,35 +40,39 @@ export const KENTEI_GRADES: KenteiGradeMeta[] = [
     id: '5',
     badgeIcon: '🌱',
     title: '5きゅう（入門）',
-    subtitle: '4たく のみ！ ゆうめいな くに・きほんの デザイン',
+    subtitle: '4たく のみ！ 公式合格ライン 70%（本番40問）',
+    officialCount: 40,
     writtenRatio: 0,
-    passRate: 0.8,
+    passRate: 0.7,
     themeColor: '#20c997'
   },
   {
     id: '4',
     badgeIcon: '🍀',
     title: '4きゅう（初級）',
-    subtitle: '4たく のみ！ いろわけ・動植物モチーフ・中堅国',
+    subtitle: '4たく のみ！ 公式合格ライン 70%（本番50問）',
+    officialCount: 50,
     writtenRatio: 0,
-    passRate: 0.8,
+    passRate: 0.7,
     themeColor: '#339af0'
   },
   {
     id: '3',
     badgeIcon: '🥉',
     title: '3きゅう（中級）',
-    subtitle: '4たく＋きじゅつ（35%）！ こっきの 意味と れきし',
-    writtenRatio: 0.35,
-    passRate: 0.8,
+    subtitle: '4たく＋きじゅつ（33%）！ 公式合格ライン 75%（本番60問）',
+    officialCount: 60,
+    writtenRatio: 20 / 60,
+    passRate: 0.75,
     themeColor: '#ff922b'
   },
   {
     id: '2',
     badgeIcon: '🥈',
     title: '2きゅう（上級）',
-    subtitle: '4たく＋きじゅつ（45%）！ 伝統シンボル・そっくり旗',
-    writtenRatio: 0.45,
+    subtitle: '4たく＋きじゅつ（44%）！ 公式合格ライン 80%（本番80問）',
+    officialCount: 80,
+    writtenRatio: 35 / 80,
     passRate: 0.8,
     themeColor: '#845ef7'
   },
@@ -75,7 +80,8 @@ export const KENTEI_GRADES: KenteiGradeMeta[] = [
     id: '1',
     badgeIcon: '👑',
     title: '1きゅう（マスター）',
-    subtitle: '4たく50%＋きじゅつ50%！ 世界唯一・超難関ディテール',
+    subtitle: '4たく50%＋きじゅつ50%！ 公式合格ライン 80%（本番100問）',
+    officialCount: 100,
     writtenRatio: 0.5,
     passRate: 0.8,
     themeColor: '#f03e3e'
@@ -323,30 +329,18 @@ function createDynamicWrittenQuestion(country: CountryData, grade: KenteiGradeId
 }
 
 /**
- * 指定された級（5級〜1級）と問題数（10 / 30 / 50）で、4択・記述の黄金比を守った試験セットを生成する
+ * 指定された級（5級〜1級）と問題数で、4択・記述の公式比率を守った試験セットを生成する
+ * （その級限定の専門知識問題を最優先で採用し、残りの枠を級レベルに応じた198か国の国旗識別・記述で編成）
  */
 export function buildKenteiExamQuestions(grade: KenteiGradeId, totalCount: number): KenteiRuntimeQuestion[] {
   const meta = KENTEI_GRADES.find((g) => g.id === grade) || KENTEI_GRADES[0];
   const targetWrittenCount = Math.round(totalCount * meta.writtenRatio);
   const targetChoiceCount = totalCount - targetWrittenCount;
 
-  // 1. その級の厳選問題（足りなければ1つ下の級の良問も少し混ぜる）
+  // 1. その級限定の厳選知識問題（各級30〜54問ストック済み）を最優先でピック！
   const exactStatic = shuffle(STATIC_KENTEI_QUESTIONS.filter((q) => q.grade === grade));
-  const neighborGrade: KenteiGradeId | null =
-    grade === '1' ? '2' : grade === '2' ? '3' : grade === '3' ? '4' : null;
-  const subStatic = neighborGrade
-    ? shuffle(STATIC_KENTEI_QUESTIONS.filter((q) => q.grade === neighborGrade))
-    : [];
-
-  const staticWritten = [
-    ...exactStatic.filter((q) => q.format === 'written'),
-    ...subStatic.filter((q) => q.format === 'written')
-  ].map(toRuntimeFromStatic);
-
-  const staticChoice = [
-    ...exactStatic.filter((q) => q.format === 'choice4'),
-    ...subStatic.filter((q) => q.format === 'choice4')
-  ].map(toRuntimeFromStatic);
+  const staticWritten = exactStatic.filter((q) => q.format === 'written').map(toRuntimeFromStatic);
+  const staticChoice = exactStatic.filter((q) => q.format === 'choice4').map(toRuntimeFromStatic);
 
   const usedCountries = new Set<string>();
   const pickedWritten: KenteiRuntimeQuestion[] = [];
@@ -364,18 +358,20 @@ export function buildKenteiExamQuestions(grade: KenteiGradeId, totalCount: numbe
     usedCountries.add(q.answerFlagCode);
   }
 
-  // 2. 残りの枠を198か国＆そっくり国旗・モチーフから動的生成して毎回新鮮な試験にする！
-  const dynamicCandidates = shuffle(
+  // 2. 本番フル模試（40〜100問）の残りの枠を、級レベルに応じた198か国の国旗識別＆国名記述で埋める
+  const primaryPool = shuffle(
     getCountryPoolForGrade(grade).filter((c) => !usedCountries.has(c.code))
   );
+  const fallbackPool = shuffle(
+    ALL_COUNTRIES.filter((c) => !usedCountries.has(c.code) && !primaryPool.some((p) => p.code === c.code))
+  );
+  const dynamicCandidates = [...primaryPool, ...fallbackPool];
 
-  // 記述用は12文字以内の組み立てやすい国名を優先
   const writtenCandidates = dynamicCandidates.filter((c) => c.speechName.length <= 12);
   let wIdx = 0;
   while (pickedWritten.length < targetWrittenCount && wIdx < writtenCandidates.length) {
     const c = writtenCandidates[wIdx++];
     usedCountries.add(c.code);
-    // そっくり国旗（チャドvsルーマニア等）は画像だけだと見分け不能にならないよう公式ヒントを添える
     const isTwin = LOOKALIKE_GROUPS.some((g) => g.items.some((it) => it.code === c.code));
     pickedWritten.push(createDynamicWrittenQuestion(c, grade, isTwin || grade === '3'));
   }
@@ -388,7 +384,6 @@ export function buildKenteiExamQuestions(grade: KenteiGradeId, totalCount: numbe
     pickedChoice.push(createDynamicChoiceQuestion(c, grade, cIdx));
   }
 
-  // 本物の検定らしく「前半に4択、後半に記述」（またはシャッフル）→ 5歳児が飽きないよう適度にミックスしつつ前半やや4択多めに配置
   return shuffle([...pickedChoice, ...pickedWritten]);
 }
 

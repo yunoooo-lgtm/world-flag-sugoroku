@@ -146,17 +146,17 @@
         <div class="setup-container">
           <div class="hero-box kentei-hero">
             <h1>🏅 こっき けんてい チャレンジ（5きゅう〜1きゅう）</h1>
-            <p>80%（10もんなら 8もん）せいかいで ごうかくバッジ ゲット！</p>
+            <p>公式基準（5・4級は70%、3級は75%、2・1級は80%）クリアで ごうかくバッジ ゲット！</p>
           </div>
 
-          <!-- 出題数＆記述スタイル設定バー -->
+          <!-- 出題モード＆記述スタイル設定バー -->
           <div class="kentei-settings-row">
             <div class="setup-card compact-card">
-              <h2>📝 もんだいの かず（合格ライン 80%）</h2>
+              <h2>📝 しけんモード（公式ほんばん模試は40分タイマー＆ヒントなし！）</h2>
               <div class="kentei-pill-group" id="kentei-count-group">
-                <button data-qcount="10" class="kpill-btn active" type="button">⚡ ミニ検定 10もん</button>
-                <button data-qcount="30" class="kpill-btn" type="button">📝 もぎ試験 30もん</button>
-                <button data-qcount="50" class="kpill-btn" type="button">👑 本番もぎ 50もん</button>
+                <button data-kmode="mini10" class="kpill-btn active" type="button">⚡ ミニ検定 10問（ヒントあり）</button>
+                <button data-kmode="half30" class="kpill-btn" type="button">📝 ハーフ練習 30問（ヒントあり）</button>
+                <button data-kmode="official" class="kpill-btn" type="button">👑 公式ほんばん（40〜100問・40分）</button>
               </div>
             </div>
 
@@ -196,6 +196,7 @@
               <div class="ks-bar-track"><div id="kentei-progress-fill" class="ks-bar-fill"></div></div>
             </div>
             <div class="ks-right">
+              <span id="kentei-timer-pill" class="ks-timer-pill hidden">⏱️ 40:00</span>
               <span id="kentei-score-pill" class="ks-score-pill">⭕ 0 てん</span>
             </div>
           </div>

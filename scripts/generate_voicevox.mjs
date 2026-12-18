@@ -175,12 +175,14 @@ async function main() {
     );
   }
 
-  // 国旗検定5級〜1級の手作り問題＆解説テキスト抽出
-  const srcKentei = fs.readFileSync(path.resolve('src/kenteiQuestions.ts'), 'utf8');
+  // 国旗検定5級〜1級の手作り問題＆解説テキスト抽出（全バンクファイル対応）
   let kenteiTextCount = 0;
-  for (const m of srcKentei.matchAll(/(?:question|explanation):\s*'([^']+)'/g)) {
-    rawPhrases.push(m[1]);
-    kenteiTextCount++;
+  for (const qFile of ['src/kenteiQuestions.ts', 'src/kenteiBank543.ts', 'src/kenteiBank21.ts']) {
+    const srcKentei = fs.readFileSync(path.resolve(qFile), 'utf8');
+    for (const m of srcKentei.matchAll(/(?:question|explanation):\s*'([^']+)'/g)) {
+      rawPhrases.push(m[1]);
+      kenteiTextCount++;
+    }
   }
 
   const cleanSet = new Set();

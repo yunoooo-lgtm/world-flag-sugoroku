@@ -56,10 +56,17 @@ type ScreenId =
 
 type DexViewMode = 'region' | 'motif' | 'lookalike';
 
+type KenteiExamMode = 'mini10' | 'half30' | 'official';
+
 interface KenteiSessionState {
   mode: 'grade' | 'drill';
   grade?: KenteiGradeId;
   drillId?: KenteiDrillId;
+  isOfficialMock: boolean;
+  allowHints: boolean;
+  passRate: number;
+  remainingSec: number | null;
+  timedOut: boolean;
   titleLabel: string;
   questions: KenteiRuntimeQuestion[];
   currentIndex: number;
@@ -107,9 +114,10 @@ class FlagSugorokuApp {
   private activeDetailCountry: CountryData | null = null;
 
   // 国旗検定モード状態
-  private kenteiQuestionCount: 10 | 30 | 50 = 10;
+  private kenteiExamMode: KenteiExamMode = 'mini10';
   private writtenStyle: WrittenAnswerStyle = 'kana_tiles';
   private kenteiSession: KenteiSessionState | null = null;
+  private kenteiTimerId: number | null = null;
 
   constructor() {
     this.sound.voiceEnabled = this.engine.save.voiceEnabled;
@@ -128,6 +136,9 @@ class FlagSugorokuApp {
   }
 
   private switchScreen(target: ScreenId): void {
+    if (target !== 'screen-kentei-play') {
+      this.stopKenteiTimer();
+    }
     const allScreens: ScreenId[] = [
       'screen-home',
       'screen-setup',
@@ -626,8 +637,7 @@ class FlagSugorokuApp {
     countBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         this.sound.unlock();
-        const val = Number(btn.dataset.qcount) as 10 | 30 | 50;
-        this.kenteiQuestionCount = val;
+        this.kenteiExamMode = (btn.dataset.kmode as KenteiExamMode) || 'mini10';
         countBtns.forEach((b) => b.classList.toggle('active', b === btn));
         this.renderKenteiMenuCards();
       });
@@ -772,22 +782,25 @@ class FlagSugorokuApp {
     const gradeHost = document.getElementById('kentei-grade-list')!;
     gradeHost.innerHTML = '';
 
-    const modeName =
-      this.kenteiQuestionCount === 10
-        ? 'ミニ検定（10もん）'
-        : `もぎ試験（${this.kenteiQuestionCount}もん）`;
-
     for (const g of KENTEI_GRADES) {
       const prog = this.engine.getKenteiProgress(g.id);
       const best = Math.max(prog.bestMiniPct, prog.bestMockPct);
       const passed = prog.passedMini || prog.passedMock;
+      const passPct = Math.round(g.passRate * 100);
       const statusText = prog.passedMock
-        ? `🏆 もぎ合格 (${best}%)`
+        ? `🏆 本番合格 (${best}%)`
         : prog.passedMini
-          ? `🏅 ミニ合格 (${best}%)`
+          ? `🏅 練習合格 (${best}%)`
           : best > 0
             ? `ベスト ${best}%`
-            : '未挑戦';
+            : `合格 ${passPct}%`;
+
+      const startLabel =
+        this.kenteiExamMode === 'official'
+          ? `👑 公式ほんばん（${g.officialCount}問・40分）▶`
+          : this.kenteiExamMode === 'half30'
+            ? `📝 ハーフ練習（30問）スタート ▶`
+            : `⚡ ミニ検定（10問）スタート ▶`;
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -802,7 +815,7 @@ class FlagSugorokuApp {
           <div class="kg-sub" style="margin-top:6px">${g.subtitle}</div>
         </div>
         <div class="kg-start-pill" style="background:${g.themeColor}">
-          ${modeName} スタート ▶
+          ${startLabel}
         </div>
       `;
       btn.addEventListener('click', () => {
@@ -834,17 +847,74 @@ class FlagSugorokuApp {
     }
   }
 
+  private stopKenteiTimer(): void {
+    if (this.kenteiTimerId !== null) {
+      window.clearInterval(this.kenteiTimerId);
+      this.kenteiTimerId = null;
+    }
+  }
+
+  private startKenteiTimerIfNeeded(): void {
+    this.stopKenteiTimer();
+    const timerEl = document.getElementById('kentei-timer-pill')!;
+    const sess = this.kenteiSession;
+    if (!sess || sess.remainingSec === null) {
+      timerEl.classList.add('hidden');
+      timerEl.classList.remove('urgent');
+      return;
+    }
+
+    const syncLabel = () => {
+      if (!this.kenteiSession || this.kenteiSession.remainingSec === null) return;
+      const sec = Math.max(0, this.kenteiSession.remainingSec);
+      const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+      const ss = String(sec % 60).padStart(2, '0');
+      timerEl.textContent = `⏱️ ${mm}:${ss}`;
+      timerEl.classList.toggle('urgent', sec <= 180);
+    };
+
+    timerEl.classList.remove('hidden');
+    syncLabel();
+
+    this.kenteiTimerId = window.setInterval(() => {
+      if (!this.kenteiSession || this.kenteiSession.remainingSec === null) {
+        this.stopKenteiTimer();
+        return;
+      }
+      this.kenteiSession.remainingSec--;
+      syncLabel();
+      if (this.kenteiSession.remainingSec <= 0) {
+        this.kenteiSession.timedOut = true;
+        this.stopKenteiTimer();
+        this.sound.stopSpeech();
+        this.finishKenteiSession();
+      }
+    }, 1000);
+  }
+
   private startKenteiGrade(grade: KenteiGradeId): void {
     const meta = KENTEI_GRADES.find((g) => g.id === grade)!;
-    const questions = buildKenteiExamQuestions(grade, this.kenteiQuestionCount);
-    const label =
-      this.kenteiQuestionCount === 10
+    const isOfficial = this.kenteiExamMode === 'official';
+    const qCount = isOfficial
+      ? meta.officialCount
+      : this.kenteiExamMode === 'half30'
+        ? 30
+        : 10;
+    const questions = buildKenteiExamQuestions(grade, qCount);
+    const label = isOfficial
+      ? `${meta.badgeIcon} ${grade}きゅう 公式ほんばん（${qCount}問）`
+      : qCount === 10
         ? `${meta.badgeIcon} ${grade}きゅう ミニ検定`
-        : `${meta.badgeIcon} ${grade}きゅう もぎ試験（${this.kenteiQuestionCount}問）`;
+        : `${meta.badgeIcon} ${grade}きゅう ハーフ練習（30問）`;
 
     this.kenteiSession = {
       mode: 'grade',
       grade,
+      isOfficialMock: isOfficial,
+      allowHints: !isOfficial,
+      passRate: meta.passRate,
+      remainingSec: isOfficial ? 40 * 60 : null,
+      timedOut: false,
       titleLabel: label,
       questions,
       currentIndex: 0,
@@ -859,6 +929,7 @@ class FlagSugorokuApp {
     };
 
     this.switchScreen('screen-kentei-play');
+    this.startKenteiTimerIfNeeded();
     this.renderCurrentKenteiQuestion();
   }
 
@@ -869,6 +940,11 @@ class FlagSugorokuApp {
     this.kenteiSession = {
       mode: 'drill',
       drillId,
+      isOfficialMock: false,
+      allowHints: true,
+      passRate: 0.8,
+      remainingSec: null,
+      timedOut: false,
       titleLabel: `${meta.icon} ${meta.title}`,
       questions,
       currentIndex: 0,
@@ -883,6 +959,7 @@ class FlagSugorokuApp {
     };
 
     this.switchScreen('screen-kentei-play');
+    this.startKenteiTimerIfNeeded();
     this.renderCurrentKenteiQuestion();
   }
 
@@ -928,12 +1005,11 @@ class FlagSugorokuApp {
       flagWrap.classList.remove('hidden');
       flagImg.src = `./flags/${q.promptFlagCode}.svg`;
       hintBtn.classList.add('hidden');
-    } else if (q.hintFlagCode) {
-      // 特徴・モチーフ・由来を聞く問題は最初は国旗を伏せ、「💡 ヒント：こっきを みる！」で表示
+    } else if (q.hintFlagCode && sess.allowHints) {
+      // 練習モードの特徴・モチーフ問題は最初は国旗を伏せ、「💡 ヒント：こっきを みる！」で表示（公式本番モードではヒント封印！）
       flagWrap.classList.add('hidden');
       hintBtn.classList.remove('hidden');
     } else {
-      // 4択の選択肢自体が国旗画像（「〇〇の国旗はどれ？」形式）のときは両方非表示
       flagWrap.classList.add('hidden');
       hintBtn.classList.add('hidden');
     }
@@ -1176,21 +1252,23 @@ class FlagSugorokuApp {
   }
 
   private finishKenteiSession(): void {
+    this.stopKenteiTimer();
     const sess = this.kenteiSession;
     if (!sess) return;
 
     const total = sess.questions.length;
+    const passPctThreshold = Math.round(sess.passRate * 100);
+    const passNeeded = Math.ceil(total * sess.passRate);
     const pct = Math.round((sess.correctCount / total) * 100);
-    const passed = pct >= 80;
+    const passed = sess.correctCount >= passNeeded;
 
     if (sess.mode === 'grade' && sess.grade) {
-      this.engine.recordKenteiResult(sess.grade, total >= 30, pct);
+      this.engine.recordKenteiResult(sess.grade, sess.isOfficialMock, pct, passPctThreshold);
     }
 
     const cert = document.getElementById('kentei-cert-card')!;
     cert.classList.toggle('passed', passed);
 
-    const passNeeded = Math.ceil(total * 0.8);
     const breakdownParts: string[] = [];
     if (sess.choiceTotal > 0) {
       breakdownParts.push(`4たく：${sess.choiceCorrect} / ${sess.choiceTotal} もん`);
@@ -1198,14 +1276,23 @@ class FlagSugorokuApp {
     if (sess.writtenTotal > 0) {
       breakdownParts.push(`きじゅつ：${sess.writtenCorrect} / ${sess.writtenTotal} もん`);
     }
+    if (sess.timedOut) {
+      breakdownParts.push('⏰ 40分タイムアップ');
+    }
 
     cert.innerHTML = `
       <div class="cert-headline">
-        ${passed ? `🎉 ${sess.titleLabel} ごうかく！！ 🏅` : `👏 ナイスチャレンジ！（あと ${Math.max(1, passNeeded - sess.correctCount)} もんで ごうかく！）`}
+        ${
+          passed
+            ? `🎉 ${sess.titleLabel} ごうかく！！ ${sess.isOfficialMock ? '🏆' : '🏅'}`
+            : sess.timedOut
+              ? `⏰ 40ぷん しゅうりょう！（あと ${Math.max(1, passNeeded - sess.correctCount)} もんで ごうかく！）`
+              : `👏 ナイスチャレンジ！（あと ${Math.max(1, passNeeded - sess.correctCount)} もんで ごうかく！）`
+        }
       </div>
       <div class="cert-score-big">${sess.correctCount} / ${total} てん（${pct}%）</div>
       <div class="cert-breakdown">
-        ごうかくライン：80%（${passNeeded}てん以上） ${breakdownParts.length > 0 ? `／ 内訳 ${breakdownParts.join(' ・ ')}` : ''}
+        公式ごうかくライン：${passPctThreshold}%（${passNeeded}てん以上） ${breakdownParts.length > 0 ? `／ 内訳 ${breakdownParts.join(' ・ ')}` : ''}
       </div>
     `;
 

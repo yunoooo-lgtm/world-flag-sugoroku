@@ -1204,5 +1204,102 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     distractorChars: 'キーウィケツァールツ',
     answerFlagCode: 'pg',
     explanation: 'パプアニューギニアの 森に すむ 美しい 国鳥「ゴクラクチョウ」が 羽を ひろげて 飛んでいるよ！'
+  },
+  // ==================== 外務省『世界の国旗』発掘・良問追加（5級〜3級） ====================
+  {
+    id: 'k5_most_popular_color_red',
+    grade: '5',
+    drillTag: 'sky_celestial',
+    format: 'choice4',
+    hintFlagCode: 'jp',
+    question: 'せかいの 約200の こっきの なかで、4分の3ちかく（約150か国）もの こっきに つかわれている「人気ナンバーワンの 色」は なにいろ かな？',
+    choices: [
+      { label: 'あか', isCorrect: true },
+      { label: 'あお', isCorrect: false },
+      { label: 'みどり', isCorrect: false },
+      { label: 'きいろ', isCorrect: false }
+    ],
+    answerFlagCode: 'jp',
+    explanation: 'せかいの こっきで いちばん おおく つかわれている 色は 太陽や 情熱を あらわす「あか」！ 2位が「しろ」、3位が「あお」の じゅんばんだよ！'
+  },
+  {
+    id: 'k4_protocol_rainy_day',
+    grade: '4',
+    drillTag: 'history_master',
+    format: 'choice4',
+    promptFlagCode: 'jp',
+    question: 'おそとの ポールに こっきを かかげている とちゅうで、雨が ふってきました。こっきを 大切にする 国際マナーとして 正しいのは どれかな？',
+    choices: [
+      { label: 'こっきが ぬれないように おろす（雨の日は おそとに かかげない）', isCorrect: true },
+      { label: '雨で あらうと きれいに なるので そのままに する', isCorrect: false },
+      { label: 'ビニールぶくろを かぶせて ポールに しばりつける', isCorrect: false },
+      { label: 'こっきを さかさまに して かかげなおす', isCorrect: false }
+    ],
+    answerFlagCode: 'jp',
+    explanation: 'たいせつな シンボルである こっきを 雨で ぬらしたり 傷めたりしないよう、雨が ふってきたら おろす（または 屋根のある 屋内に かかげる）のが 世界の マナーだよ！'
+  },
+  {
+    id: 'k3_protocol_guest_left',
+    grade: '3',
+    drillTag: 'history_master',
+    format: 'choice4',
+    promptFlagCode: 'jp',
+    question: 'にほんで 外国からの お客さまを むかえるとき、にほんの こっきと 外国の こっきを 2本 ならべて かかげます。敬意を あらわすため、正面から 見て どちら側に 外国の こっきを かかげる？',
+    choices: [
+      { label: '正面から 見て「向かって ひだりがわ」に 外国の こっきを かかげる', isCorrect: true },
+      { label: '正面から 見て「向かって みぎがわ」に 外国の こっきを かかげる', isCorrect: false },
+      { label: 'かならず 外国の こっきを 1メートル たかく かかげる', isCorrect: false },
+      { label: 'その日の 風向きに よって 毎日 いれかえる', isCorrect: false }
+    ],
+    answerFlagCode: 'jp',
+    explanation: '国旗検定でも 大切な 国際マナー！ 旗の 立場から 見た 右側、つまり 正面から 見て「向かって 左側」が 最上位に なるため、お客さまの 国の 旗を 向かって 左に かかげるよ！'
+  },
+  {
+    id: 'k3_protocol_alphabet_order',
+    grade: '3',
+    drillTag: 'history_master',
+    format: 'choice4',
+    promptFlagCode: 'jp',
+    question: '国際会議や スポーツ大会で 3か国以上の たくさんの こっきを 横一列に ならべるとき、すべての 国に 平等であるよう どんな 順番で ならべる ルールに なっている？',
+    choices: [
+      { label: '国の 大きさや 人口に 関係なく、英語（アルファベット）の 順番に ならべる', isCorrect: true },
+      { label: '面積（めんせき）が ひろい 大きな 国の 順番に ならべる', isCorrect: false },
+      { label: '人口が おおい 国の 順番に ならべる', isCorrect: false },
+      { label: 'こっきが つくられた 年代が 古い 順番に ならべる', isCorrect: false }
+    ],
+    answerFlagCode: 'jp',
+    explanation: '世界では 大きな 国も 小さな 国も すべて 対等（たいとう）で 平等！ そのため 国連などが 定める 英語の 国名アルファベット順に ならべるのが 国際ルールだよ！'
+  },
+  {
+    id: 'k3_usa_15stripes_history',
+    grade: '3',
+    drillTag: 'history_master',
+    format: 'choice4',
+    hintFlagCode: 'us',
+    question: 'アメリカの 星条旗の しましまは いま 13本ですが、むかし 州が 15個に ふえたとき 一度だけ しましまも「15本」に 増やしたことが あります。そのあと 20州に なったとき、どうした？',
+    choices: [
+      { label: 'しままで 増やしつづけると 細かくなりすぎるため、しまは 13本に 戻して「星だけ」増やす ルールにした', isCorrect: true },
+      { label: 'しまを たて向きに 変えて 20本に した', isCorrect: false },
+      { label: 'しまの 色を 虹の 7色に 変えた', isCorrect: false },
+      { label: 'しまを ぜんぶ なくして 星だけの こっきに した', isCorrect: false }
+    ],
+    answerFlagCode: 'us',
+    explanation: '1795年から 23年間だけ「星15個・しま15本」の 星条旗が 実在したんだよ！ 州が どんどん 増えたため、1818年に しまは 独立当初の 13本に 戻し、星だけ 増やす ルールに 決まったんだ！'
+  },
+  {
+    id: 'k3_antigua_contest_teacher',
+    grade: '3',
+    drillTag: 'history_master',
+    format: 'choice4',
+    hintFlagCode: 'ag',
+    question: '黒い 空から のぼる 太陽と V字が かっこいい「アンティグア・バーブーダ」の こっきは、独立前に どうやって デザインが 決められたかな？',
+    choices: [
+      { label: '国民からの デザイン・コンテスト（公募）で、600点以上の なかから 学校の 美術の 先生の 作品が 選ばれた', isCorrect: true },
+      { label: 'イギリスの 国王が 自分で 絵の具で かいて プレゼントした', isCorrect: false },
+      { label: '500年前の 海賊（かいぞく）の 船の 旗を そのまま 使った', isCorrect: false },
+      { label: 'コンピュータの くじ引きで ランダムに 色が 決まった', isCorrect: false }
+    ],
+    answerFlagCode: 'ag',
+    explanation: '600点以上の 応募の なかから、学校の 美術の 先生で 彫刻家でもあった レジナルド・サミュエルさんが 描きあげた 情熱の デザインが 1等に 選ばれたんだよ！'
   }
 ];

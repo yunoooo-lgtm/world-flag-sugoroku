@@ -723,7 +723,8 @@ class FlagSugorokuApp {
       const q = this.getCurrentKenteiQuestion();
       if (!q || !this.kenteiSession || this.kenteiSession.answeredCurrent) return;
       const userBuilt = this.buildUserStringFromTiles(q, this.kenteiSession.pickedTileIds);
-      const isOk = userBuilt === (q.writtenAnswer || '');
+      const validAnswers = q.acceptedWrittenAnswers ?? [q.writtenAnswer || ''];
+      const isOk = validAnswers.includes(userBuilt);
       this.submitKenteiAnswer(isOk, userBuilt);
     });
 

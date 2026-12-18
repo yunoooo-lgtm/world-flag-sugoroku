@@ -22,6 +22,8 @@ export interface StaticKenteiQuestion {
   writtenAnswer?: string;
   /** 口頭モードや解説欄で見せるわかりやすい正解表記 */
   writtenDisplayAnswer?: string;
+  /** 表記ゆれ等で別解も許容する場合の正解配列 */
+  acceptedWrittenAnswers?: string[];
   /** もじパネルに混ぜるダミー文字候補 */
   distractorChars?: string;
   /** 回答後の解説カードに表示する代表国旗コード */
@@ -509,7 +511,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     drillTag: 'living_nature',
     format: 'choice4',
     hintFlagCode: 'dm',
-    question: 'こっきでは とっても めずらしい「むらさきいろ」の むねを もつ オウム（シスロウオウム）が まんなかに いる カリブ海の くには？',
+    question: 'こっきでは とっても めずらしい「むらさきいろ」の むねを もつ 国鳥「ミカドボウシインコ（シスロウオウム）」が まんなかに いる カリブ海の くには？',
     choices: [
       { label: 'ドミニカこく', isCorrect: true },
       { label: 'ドミニカきょうわこく', isCorrect: false },
@@ -517,7 +519,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
       { label: 'グレナダ', isCorrect: false }
     ],
     answerFlagCode: 'dm',
-    explanation: '紫色の 染料は むかし とても 高価だったため 紫を つかう 国旗は 超レア！「ドミニカ国（dm）」の 国鳥シスロウオウムに 使われているよ！'
+    explanation: '紫色の 染料は むかし とても 高価だったため 紫を つかう 国旗は 超レア！「ドミニカ国」の 国鳥ミカドボウシインコ（シスロウオウム）に 使われているよ！'
   },
   {
     id: 'k2_greece_9stripes',

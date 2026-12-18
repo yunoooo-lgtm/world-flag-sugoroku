@@ -176,7 +176,7 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
       { label: 'オレンジ・しろ・みどり', isCorrect: false }
     ],
     answerFlagCode: 'mm',
-    explanation: '団結の「きいろ」、平和と豊かな自然の「みどり」、勇気の「あか」に 連邦の 統合を あらわす 大きな 白い星！ アフリカのリトアニアと 似た3色なので 星で 見分けよう！'
+    explanation: '団結の「きいろ」、平和と豊かな自然の「みどり」、勇気の「あか」に 連邦の 統合を あらわす 大きな 白い星！ アフリカの くにぐにや ヨーロッパの リトアニアと 似た 3色なので 大きな 白い星で 見分けよう！'
   },
   {
     id: 'k2_brunei_parasol',
@@ -507,15 +507,15 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     drillTag: 'history_master',
     format: 'choice4',
     hintFlagCode: 'hn',
-    question: '2022年1月、中米の ホンジュラス（まんなかに5つの星の国旗）で 初の 女性大統領 就任に あわせて 行われた こっきの 変更は どれ？',
+    question: '中米の ホンジュラス（まんなかに5つの星の国旗）では、2022年と 2026年の 大統領交代に あわせて こっきの「ある部分」が 変更・再変更されました。どこが 変わった？',
     choices: [
-      { label: '濃い紺色から 明るい ターコイズブルーに 戻した', isCorrect: true },
+      { label: '青色の 濃さ（濃い紺色 → 明るいターコイズブルー → 再び濃い紺色へ）', isCorrect: true },
       { label: 'まんなかの 星の 数を 5つから 7つに 増やした', isCorrect: false },
       { label: '横3段の しまから 縦3段の 向きに 変えた', isCorrect: false },
       { label: 'まんなかに コーヒー豆の 紋章を 追加した', isCorrect: false }
     ],
     answerFlagCode: 'hn',
-    explanation: '近年の 世界情勢として 1級・2級で 狙われる 最新トピック！ 1949年の 法律本来の 色である 鮮やかな ターコイズブルーへ 70年以上ぶりに 公式統一されたよ！'
+    explanation: '1級・2級で 狙われる 最新時事トピック！ 2022年に 一度 鮮やかな ターコイズブルー（水色）へ 変わり、2026年1月に 再び 伝統の 濃い紺色へ 戻された 歴史があるよ！'
   },
   {
     id: 'k1_mauritania_2017_red_bands',
@@ -579,7 +579,7 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
       { label: 'おとなりの 5つの 国との 友好の印', isCorrect: false }
     ],
     answerFlagCode: 'hr',
-    explanation: '赤白の 市松模様の 上に、三日月星や ヒョウ・ヤギ・テンなどが 描かれた 歴史ある 5地方の 紋章が 王冠のように 並んでいるよ！'
+    explanation: '赤白の 市松模様の 上に、三日月星や ライオン（ヒョウ）・ヤギ・クロテンなどが 描かれた 歴史ある 5地方の 紋章が 王冠のように 並んでいるよ！'
   },
   {
     id: 'k1_eritrea_30_leaves',
@@ -777,12 +777,12 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     drillTag: 'history_master',
     format: 'written',
     hintFlagCode: 'hn',
-    question: '【1級きじゅつ】中米5か国の 再統一を ねがう 5つの 星が まんなかに ならび、2022年に 明るい ターコイズブルー（水色）へ 色を 戻した くには？',
+    question: '【1級きじゅつ】中米5か国の 再統一を ねがう 5つの 星が まんなかに ならび、2022年に 水色へ 変わったあと 2026年に 再び 濃い紺色へ 戻った 中米の くには？',
     writtenAnswer: 'ホンジュラス',
     writtenDisplayAnswer: 'ホンジュラス',
     distractorChars: 'ニカラグアコスタリカ',
     answerFlagCode: 'hn',
-    explanation: 'X字のように 並ぶ 5つの 星が 目印の「ホンジュラス」だよ！'
+    explanation: 'X字のように 並ぶ 5つの 星が 目印の「ホンジュラス」！ 政権交代で 青の 色合いが 移り変わった ニュースでも 注目されたよ！'
   },
   {
     id: 'k1_w_mauritania',
@@ -1227,5 +1227,67 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     distractorChars: 'ゴクラクチョウカモメ',
     answerFlagCode: 'ki',
     explanation: '白と青の 太平洋の 波から のぼる 朝日と、その上を 飛ぶ「グンカンドリ」が えがかれているよ！'
+  },
+  // ==================== 外務省『世界の国旗』発掘・良問追加（2級〜1級） ====================
+  {
+    id: 'k2_ecuador_chimborazo',
+    grade: '2',
+    drillTag: 'living_nature',
+    format: 'choice4',
+    hintFlagCode: 'ec',
+    question: 'エクアドルの こっき（黄・青・赤）の まんなかの 国章には、コンドルの したに 南米初の 蒸気船と「ある 高い 雪山」が 描かれています。地球の 中心から 測ると 宇宙に いちばん 近い この最高峰は？',
+    choices: [
+      { label: 'チンボラソ山', isCorrect: true },
+      { label: 'キリマンジャロ山', isCorrect: false },
+      { label: 'マッターホルン', isCorrect: false },
+      { label: 'エベレスト山', isCorrect: false }
+    ],
+    answerFlagCode: 'ec',
+    explanation: '赤道（エクアドル）付近は 地球の 自転で 大地が 外側へ ふくらんでいるため、エクアドル最高峰「チンボラソ山」の 頂上は 地球の 中心から いちばん 遠い（宇宙に近い）場所として 有名なんだ！'
+  },
+  {
+    id: 'k2_world_heritage_flags',
+    grade: '2',
+    drillTag: 'history_master',
+    format: 'choice4',
+    hintFlagCode: 'bo',
+    question: 'カンボジア（アンコール・ワット）、セントルシア（ピトン山）、サンマリノ（ティターノ山の3つの塔）のように こっきや 国章に「世界遺産」が 描かれている 国は ほかにも あります。次の うち 正しい ペアは？',
+    choices: [
+      { label: 'ボリビア（かつて 世界中を 支えた 銀の 山「ポトシ山」が 国章に 描かれている）', isCorrect: true },
+      { label: 'フランス（まんなかに「エッフェル塔」が 白く 描かれている）', isCorrect: false },
+      { label: 'エジプト（まんなかに 3つの「ギザの ピラミッド」が 描かれている）', isCorrect: false },
+      { label: 'インド（まんなかに 白い「タージ・マハル」が 描かれている）', isCorrect: false }
+    ],
+    answerFlagCode: 'bo',
+    explanation: 'フランスや インドの こっきには 建物は 描かれていないよ！ ボリビアの 政府旗の 紋章には 世界遺産の 銀山「ポトシ山」、ジンバブエには「グレート・ジンバブエ遺跡の 石の 鳥」が 描かれているよ！'
+  },
+  {
+    id: 'k1_syria_new_flag_3stars',
+    grade: '1',
+    drillTag: 'history_master',
+    format: 'choice4',
+    hintFlagCode: 'sy',
+    question: '中東の シリアでは 2024年末の 政権交代を へて、以前の「赤・白・黒に 緑の星2つ」から あたらしい こっきに 変わりました。独立当初ゆかりの 新しい デザインは どれ？',
+    choices: [
+      { label: 'うえから「みどり・しろ・くろ」の 3段で、まんなかに「あかい 星が 3つ」ならぶ', isCorrect: true },
+      { label: 'うえから「あお・しろ・あお」の 3段で、まんなかに 金の 太陽が ある', isCorrect: false },
+      { label: 'みどり 一色のみで、まんなかに 白い 三日月が 1つ ある', isCorrect: false },
+      { label: '左から「赤・黄・緑」の 縦3段で、まんなかに 黒い ワシが いる', isCorrect: false }
+    ],
+    answerFlagCode: 'sy',
+    explanation: '1級の 最先端 時事知識！ 外務省の『世界の国旗』でも 改訂された 新しい シリア国旗は、1932年の 独立期ゆかりの「うえがみどり・まんなかがしろ・したがくろ」に 3つの 赤い 五芒星が 並ぶ デザインだよ！'
+  },
+  {
+    id: 'k1_w_syria_new_flag',
+    grade: '1',
+    drillTag: 'history_master',
+    format: 'written',
+    hintFlagCode: 'sy',
+    question: '【1級きじゅつ】2024年末の 政権交代に ともない、以前の「赤・白・黒に 緑の星2つ」から、独立当初ゆかりの「緑・白・黒に 赤い星3つ」の こっきへ 変わった 中東の くには？',
+    writtenAnswer: 'シリア',
+    writtenDisplayAnswer: 'シリア',
+    distractorChars: 'イラクエジプトヨルダン',
+    answerFlagCode: 'sy',
+    explanation: 'ダマスカスを 首都とする 歴史ある 国「シリア」！ みどり・しろ・くろに 赤い 3つ星の 国旗へ 変わった 最新ニュースは 検定1級でも 大注目だよ！'
   }
 ];

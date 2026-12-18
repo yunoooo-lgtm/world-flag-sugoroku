@@ -18,6 +18,7 @@ export interface KenteiRuntimeQuestion {
   }>;
   writtenAnswer?: string;
   writtenDisplayAnswer?: string;
+  acceptedWrittenAnswers?: string[];
   tilePool?: Array<{ id: number; char: string }>;
   answerFlagCode: string;
   explanation: string;
@@ -214,6 +215,7 @@ function toRuntimeFromStatic(sq: StaticKenteiQuestion): KenteiRuntimeQuestion {
     choices: sq.choices ? shuffle(sq.choices) : undefined,
     writtenAnswer: sq.writtenAnswer,
     writtenDisplayAnswer: sq.writtenDisplayAnswer || sq.writtenAnswer,
+    acceptedWrittenAnswers: sq.acceptedWrittenAnswers,
     tilePool:
       sq.format === 'written' && sq.writtenAnswer
         ? buildKanaTilePool(sq.writtenAnswer, sq.distractorChars)
@@ -322,7 +324,8 @@ function createDynamicChoiceQuestion(country: CountryData, grade: KenteiGradeId,
 
 function createDynamicWrittenQuestion(country: CountryData, grade: KenteiGradeId, askWithHint: boolean): KenteiRuntimeQuestion {
   const distractors = pickPlausibleDistractors(country, 2);
-  const distractorChars = distractors.map((d) => d.speechName).join('');
+  const isStKitts = country.code === 'kn';
+  const distractorChars = (isStKitts ? 'イ' : '') + distractors.map((d) => d.speechName).join('');
   const lookGroup = LOOKALIKE_GROUPS.find((g) => g.items.some((it) => it.code === country.code));
   const lookItem = lookGroup?.items.find((it) => it.code === country.code);
 
@@ -342,7 +345,12 @@ function createDynamicWrittenQuestion(country: CountryData, grade: KenteiGradeId
     question,
     speechQuestion: 'この こっきの くにの なまえを こたえよう！',
     writtenAnswer: country.speechName,
-    writtenDisplayAnswer: `${country.name}（しゅと：${country.capital}）`,
+    writtenDisplayAnswer: isStKitts
+      ? `${country.name}（ネイビスもOK ／ しゅと：${country.capital}）`
+      : `${country.name}（しゅと：${country.capital}）`,
+    acceptedWrittenAnswers: isStKitts
+      ? ['セントクリストファー・ネービス', 'セントクリストファー・ネイビス']
+      : undefined,
     tilePool: buildKanaTilePool(country.speechName, distractorChars),
     answerFlagCode: country.code,
     explanation: `${country.name}（しゅと：${country.capital}）！ ${lookItem ? lookItem.note + ' ' : ''}${country.fact}`,

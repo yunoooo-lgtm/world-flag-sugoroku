@@ -40,7 +40,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     hintFlagCode: 'ca',
     question: 'カナダの こっきの まんなかに えがかれている おおきな あかい はっぱは、なんの きの はっぱ かな？',
     choices: [
-      { label: 'カエデ（サトウカエデ）', isCorrect: true },
+      { label: 'カエデ', isCorrect: true },
       { label: 'サクラ', isCorrect: false },
       { label: 'スギ', isCorrect: false },
       { label: 'イチョウ', isCorrect: false }
@@ -88,7 +88,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     hintFlagCode: 'cn',
     question: 'ちゅうごく（中国）の まっかな こっきには、おおきな ほしと ちいさな ほしを あわせて ぜんぶで いくつの ほしが あるかな？',
     choices: [
-      { label: '5つ（五星紅旗）', isCorrect: true },
+      { label: '5つ', isCorrect: true },
       { label: '4つ', isCorrect: false },
       { label: '6つ', isCorrect: false },
       { label: '7つ', isCorrect: false }
@@ -136,7 +136,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     hintFlagCode: 'br',
     question: 'ブラジルの こっきの まんなかにある あおい まるの なかには、なにが えがかれているかな？',
     choices: [
-      { label: 'よぞらの ほしぞら（星座）', isCorrect: true },
+      { label: 'よぞらの ほしぞら', isCorrect: true },
       { label: 'サッカーボールの もよう', isCorrect: false },
       { label: 'うみを およぐ おさかな', isCorrect: false },
       { label: 'アマゾン川の ながれ', isCorrect: false }
@@ -202,7 +202,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     hintFlagCode: 'lb',
     question: 'レバノンの こっきの まんなかに おおきく えがかれている みどりいろの きは、なんの き かな？',
     choices: [
-      { label: 'レバノンズギ（杉の木）', isCorrect: true },
+      { label: 'スギの木', isCorrect: true },
       { label: 'オリーブの木', isCorrect: false },
       { label: 'ヤシの木', isCorrect: false },
       { label: 'マツの木', isCorrect: false }
@@ -234,10 +234,10 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     hintFlagCode: 'bt',
     question: 'ブータンの こっきに いる しろい りゅう（雷龍ドゥルク）が、4ほんの あしで しっかり つかんでいる まるい ものは なにかな？',
     choices: [
-      { label: 'ほうぎょく（宝玉・たからのたま）', isCorrect: true },
-      { label: 'たいようの たま', isCorrect: false },
+      { label: 'たからの たま（宝玉）', isCorrect: true },
+      { label: 'たいようの たま（火球）', isCorrect: false },
       { label: 'ドラゴンフルーツ', isCorrect: false },
-      { label: 'たいこの バチ', isCorrect: false }
+      { label: 'かみさまの たいこ', isCorrect: false }
     ],
     answerFlagCode: 'bt',
     explanation: 'くにの ゆたかさと 安全を まもる「ほうぎょく（宝の珠）」を 4本の 足で ぎゅっと つかんでいるよ！'
@@ -266,8 +266,8 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     hintFlagCode: 'et',
     question: 'エチオピアの こっきが お手本になり、ガーナや セネガルなど アフリカの こっきに たくさん つかわれている「みどり・きいろ・あか」を なんと よぶかな？',
     choices: [
-      { label: 'パン・アフリカしょく（色）', isCorrect: true },
-      { label: 'パン・アラブしょく（色）', isCorrect: false },
+      { label: 'パン・アフリカしょく', isCorrect: true },
+      { label: 'パン・アラブしょく', isCorrect: false },
       { label: 'サバンナ・カラー', isCorrect: false },
       { label: 'スカンジナビア・カラー', isCorrect: false }
     ],
@@ -332,7 +332,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     hintFlagCode: 'us',
     question: '1959年に アラスカが アメリカの 州になり、星条旗の ほしが「49こ」に なりました。この「ほし49この こっき」は なんねんかん つづいたかな？',
     choices: [
-      { label: 'たった 1ねんかん（翌年ハワイが州になり50個に！）', isCorrect: true },
+      { label: '1ねんかん', isCorrect: true },
       { label: '10ねんかん', isCorrect: false },
       { label: '25ねんかん', isCorrect: false },
       { label: '50ねんかん', isCorrect: false }
@@ -364,7 +364,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     hintFlagCode: 'jo',
     question: 'ヨルダン・クウェート・アラブ首長国連邦などに 共通して つかわれている「あか・しろ・くろ・みどり」の 4しょくを なんと よぶかな？',
     choices: [
-      { label: 'パン・アラブしょく（汎アラブ色）', isCorrect: true },
+      { label: 'パン・アラブしょく', isCorrect: true },
       { label: 'パン・アフリカしょく', isCorrect: false },
       { label: 'パン・スラブしょく', isCorrect: false },
       { label: 'オアシス・カラー', isCorrect: false }
@@ -412,7 +412,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     hintFlagCode: 'ug',
     question: 'ウガンダの こっきの まんなかで、片足（かたあし）を あげて「前へ すすむ くに」を あらわしている とりは なにかな？',
     choices: [
-      { label: 'ホオジロカンムリヅル（ツル）', isCorrect: true },
+      { label: 'カンムリヅル', isCorrect: true },
       { label: 'フラミンゴ', isCorrect: false },
       { label: 'ダチョウ', isCorrect: false },
       { label: 'クジャク', isCorrect: false }
@@ -575,7 +575,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     hintFlagCode: 'gb',
     question: 'イギリスの ユニオン・ジャックには イングランド・スコットランド・アイルランドの 十字が 入っていますが、デザインに 入っていない 4つ目の 地域は？',
     choices: [
-      { label: 'ウェールズ（赤いドラゴンの旗をもつ地域）', isCorrect: true },
+      { label: 'ウェールズ', isCorrect: true },
       { label: 'コーンウォール', isCorrect: false },
       { label: 'ロンドン', isCorrect: false },
       { label: 'ジブラルタル', isCorrect: false }
@@ -719,7 +719,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     hintFlagCode: 'ar',
     question: 'アルゼンチンと ウルグアイの こっきに えがかれている「かおの ある たいよう」は、独立運動が はじまった 月にちなんで なんと よばれる？',
     choices: [
-      { label: 'ごがつの たいよう（ソル・デ・マヨ）', isCorrect: true },
+      { label: 'ごがつの たいよう', isCorrect: true },
       { label: 'しちがつの たいよう', isCorrect: false },
       { label: 'アンデスの たいよう', isCorrect: false },
       { label: 'ミナミの たいよう', isCorrect: false }
@@ -735,10 +735,10 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     hintFlagCode: 'nr',
     question: 'ナウルの こっきの まんなかを 横切る 細い きいろい ラインと、その すぐ下の 白い 12光線の 星は なにを あらわしている？',
     choices: [
-      { label: '赤道（せきどう）の すぐ南（南緯0度32分）にある 自分の 島の 位置！', isCorrect: true },
+      { label: '赤道の すぐ南にある 島の 位置', isCorrect: true },
       { label: '水平線から しずむ 夕日と 一番星', isCorrect: false },
-      { label: '島を 一周する 道路と 空港', isCorrect: false },
-      { label: 'サンゴ礁の ビーチと 真珠', isCorrect: false }
+      { label: '島を 一周する 道路と 空港の場所', isCorrect: false },
+      { label: 'サンゴ礁の ビーチと 輝く 真珠', isCorrect: false }
     ],
     answerFlagCode: 'nr',
     explanation: '青い 太平洋を 走る 黄色い 線は「赤道」！ 赤道の ほんの少し 南に ナウル島が あり、12の 部族が 1つに まとまったことを 12光線の 星で 示しているよ！'
@@ -766,10 +766,10 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     format: 'choice4',
     question: 'どちらも「上が赤・下が白」の インドネシアと モナコの こっき。正式な 縦横比率（たて：よこ）を くらべたとき、正しいのは どれ？',
     choices: [
-      { label: 'インドネシア（2:3）の ほうが 横長で、モナコ（4:5）の ほうが 正方形に 近い', isCorrect: true },
-      { label: 'モナコの ほうが 細長く、インドネシアは 正方形（1:1）である', isCorrect: false },
-      { label: 'どちらも まったく 同じ 1:2 である', isCorrect: false },
-      { label: 'モナコには 裏面だけに 王冠が 描かれている', isCorrect: false }
+      { label: 'インドネシアの ほうが 横長で、モナコの ほうが 正方形に 近い', isCorrect: true },
+      { label: 'モナコの ほうが 細長く、インドネシアは 正方形で ある', isCorrect: false },
+      { label: 'どちらも まったく 同じ 縦横の 長さで ある', isCorrect: false },
+      { label: 'モナコは 三角形で、インドネシアは 長方形で ある', isCorrect: false }
     ],
     answerFlagCode: 'mc',
     explanation: '1級で よく 問われる 比率問題！ インドネシアは 2:3、モナコは 4:5 で モナコの ほうが ちょっぴり ずんぐり四角い かたちだよ！'

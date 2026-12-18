@@ -26,7 +26,7 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     hintFlagCode: 'ir',
     question: 'イランの こっき（みどり・しろ・あか）では、白い 帯の 上下の フチに 白い デザイン文字で「神は偉大なり」と 何回 くり返し 書かれている？',
     choices: [
-      { label: 'うえ11回＋した11回の「合計 22回」（革命記念日の22日に由来）', isCorrect: true },
+      { label: '合計 22回', isCorrect: true },
       { label: '合計 7回', isCorrect: false },
       { label: '合計 12回', isCorrect: false },
       { label: '合計 100回', isCorrect: false }
@@ -90,7 +90,7 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     hintFlagCode: 'ad',
     question: 'ピレネー山脈の 小さな国 アンドラの こっき（あお・きいろ・あか＋紋章）は、昔から アンドラを 共同で 守ってきた「どの 2つの おとなりの国」の色を 合わせた？',
     choices: [
-      { label: 'フランス（青・赤）と スペイン（黄・赤）', isCorrect: true },
+      { label: 'フランス と スペイン', isCorrect: true },
       { label: 'イタリア と ドイツ', isCorrect: false },
       { label: 'イギリス と ポルトガル', isCorrect: false },
       { label: 'スイス と オーストリア', isCorrect: false }
@@ -122,8 +122,8 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     hintFlagCode: 'sm',
     question: '世界最古の 共和国と いわれる サンマリノの こっき（上白・下水色）の 紋章には、ティターノ山の うえに たつ「いくつの 塔（お城の砦）」が えがかれている？',
     choices: [
-      { label: 'しろい 羽根かざりが ついた「3つの 塔」', isCorrect: true },
-      { label: 'おおきな 1つの 塔', isCorrect: false },
+      { label: '3つの 塔', isCorrect: true },
+      { label: '1つの 塔', isCorrect: false },
       { label: '5つの 塔', isCorrect: false },
       { label: '7つの 塔', isCorrect: false }
     ],
@@ -202,7 +202,7 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     hintFlagCode: 'uz',
     question: 'ウズベキスタンの こっき（水色・白・緑と赤い細線）の 左上には、新月（三日月）の となりに 白い ほしが いくつ ならんでいる？',
     choices: [
-      { label: '12こ（1年12か月や 12の 星座・州に 由来）', isCorrect: true },
+      { label: '12こ', isCorrect: true },
       { label: '5こ', isCorrect: false },
       { label: '7こ', isCorrect: false },
       { label: '24こ', isCorrect: false }
@@ -234,7 +234,7 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     hintFlagCode: 'tj',
     question: '中央アジアの タジキスタンの こっき（あか・しろ・みどり）の まんなかには、金色の 王冠の うえに 何個の 星が 半円に ならんでいる？',
     choices: [
-      { label: '7つ（タジクの 伝統で 完全・幸福を あらわす 数字）', isCorrect: true },
+      { label: '7つ', isCorrect: true },
       { label: '3つ', isCorrect: false },
       { label: '10こ', isCorrect: false },
       { label: '12こ', isCorrect: false }
@@ -250,7 +250,7 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     hintFlagCode: 'tl',
     question: '2002年に 独立した アジアの 新しい国 ひがしティモールの 赤い こっきには、ポール側に 何色と 何色の 三角形が 重なっている？',
     choices: [
-      { label: 'きいろい 三角形の うえに、くろい 三角形（中に白い星）', isCorrect: true },
+      { label: 'きいろい 三角形の うえに、くろい 三角形', isCorrect: true },
       { label: 'あおい 三角形の うえに、しろい 三角形', isCorrect: false },
       { label: 'みどりの 三角形の うえに、あかい 三角形', isCorrect: false },
       { label: 'むらさきの 三角形の うえに、金の 三角形', isCorrect: false }
@@ -477,8 +477,8 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     hintFlagCode: 'ni',
     question: 'こっきに「むらさきいろ」が 使われている 国は ドミニカ国（紫のオウム）ともう1つ、まんなかの 三角の 紋章の「虹（にじ）」に 紫が 入っている どの国？',
     choices: [
-      { label: 'ニカラグア（5つの火山と自由の帽子の上に紫入りの虹！）', isCorrect: true },
-      { label: 'エルサルバドル（こちらの虹には紫が入っていない！）', isCorrect: false },
+      { label: 'ニカラグア', isCorrect: true },
+      { label: 'エルサルバドル', isCorrect: false },
       { label: 'コスタリカ', isCorrect: false },
       { label: 'ボリビア', isCorrect: false }
     ],
@@ -493,10 +493,10 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     hintFlagCode: 'np',
     question: 'ネパールの 国の 憲法（けんぽう）には、こっきに 関して 世界でも おどろくほど くわしい ルールが 書かれています。なにが 書かれている？',
     choices: [
-      { label: '定規と コンパスだけで 正確に ネパール国旗を かく 24段階の 数学的な 作図手順', isCorrect: true },
-      { label: 'エベレストの 頂上に 毎年 新しい 旗を 立てる 決まり', isCorrect: false },
-      { label: 'ヤクの 毛だけで 糸を 紡いで 織らなければ いけない 決まり', isCorrect: false },
-      { label: '雨の 日には 三角を 折りたたんで 四角にする 決まり', isCorrect: false }
+      { label: '定規と コンパスで 正確に 描く 作図手順', isCorrect: true },
+      { label: 'エベレスト山頂に 毎年 立てる 決まり', isCorrect: false },
+      { label: 'ヤクの 毛だけで 糸を 織る 決まり', isCorrect: false },
+      { label: '雨の 日は 三角を 折りたたむ 決まり', isCorrect: false }
     ],
     answerFlagCode: 'np',
     explanation: 'ネパール憲法の 別表第1には「線分ABをとり…」と 定規と コンパスによる 幾何学的な 作図法が びっしり 定められているんだよ！'
@@ -509,9 +509,9 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     hintFlagCode: 'hn',
     question: '2022年1月、中米の ホンジュラス（まんなかに5つの星の国旗）で 初の 女性大統領 就任に あわせて 行われた こっきの 変更は どれ？',
     choices: [
-      { label: '長年 使われていた 濃い紺色から、本来の 明るい「ターコイズブルー（水色）」に 戻した', isCorrect: true },
+      { label: '濃い紺色から 明るい ターコイズブルーに 戻した', isCorrect: true },
       { label: 'まんなかの 星の 数を 5つから 7つに 増やした', isCorrect: false },
-      { label: '縦じまから 横じまに 向きを 変えた', isCorrect: false },
+      { label: '横3段の しまから 縦3段の 向きに 変えた', isCorrect: false },
       { label: 'まんなかに コーヒー豆の 紋章を 追加した', isCorrect: false }
     ],
     answerFlagCode: 'hn',
@@ -573,10 +573,10 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     hintFlagCode: 'hr',
     question: 'クロアチアの こっきの まんなかには 赤白25マスの チェック模様（シャホヴニツァ）の 盾があり、その上に 王冠のように 5つの 小さな盾が 並んでいます。何を表す？',
     choices: [
-      { label: 'クロアチアを つくる 歴史的な「5つの 地方（古クロアチア・ドゥブロヴニク・ダルマチア・イストリア・スラヴォニア）」', isCorrect: true },
+      { label: '歴史的な 5つの 地方の 紋章', isCorrect: true },
       { label: 'アドリア海に うかぶ 5つの 無人島', isCorrect: false },
-      { label: '中世に 国を 守った 5人の 騎士の 家紋', isCorrect: false },
-      { label: '5つの 隣国との 友好の 印', isCorrect: false }
+      { label: '中世に 国を 守った 5人の 騎士の家紋', isCorrect: false },
+      { label: 'おとなりの 5つの 国との 友好の印', isCorrect: false }
     ],
     answerFlagCode: 'hr',
     explanation: '赤白の 市松模様の 上に、三日月星や ヒョウ・ヤギ・テンなどが 描かれた 歴史ある 5地方の 紋章が 王冠のように 並んでいるよ！'
@@ -589,10 +589,10 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     hintFlagCode: 'er',
     question: 'アフリカの エリトリアの こっきでは、赤い 三角の なかに 金色の オリーブの リース（輪）が あり、左右あわせて「30枚の 葉」が ついています。30の意味は？',
     choices: [
-      { label: '1961年から 1991年まで 独立を 勝ちとるまでに かかった「30年間の 独立闘争」', isCorrect: true },
-      { label: '1か月の 30日間 ずっと 平和で あるように', isCorrect: false },
-      { label: '紅海（こうかい）に うかぶ 30の サンゴ島', isCorrect: false },
-      { label: '国内に くらす 30の 民族', isCorrect: false }
+      { label: '独立を 勝ちとるまでの 30年間の 戦い', isCorrect: true },
+      { label: '1か月の 30日間 ずっと 平和である 願い', isCorrect: false },
+      { label: '紅海に うかぶ 30の 美しい サンゴ島', isCorrect: false },
+      { label: '国内で ともに 暮らす 30の 民族の和', isCorrect: false }
     ],
     answerFlagCode: 'er',
     explanation: '30年間の 長い 戦いを へて 1993年に 独立した 歴史と 平和への 願いを、30枚の オリーブの 葉に こめているよ！'
@@ -605,10 +605,10 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     hintFlagCode: 'ki',
     question: 'キリバスの こっきでは、たいようの 光が「17本」、下の 海の 白と青の 波が「3組（白3本・青3本）」あります。3組の 波は なにを あらわす？',
     choices: [
-      { label: 'キリバスを つくる 3つの 島グループ（ギルバート諸島・フェニックス諸島・ライン諸島）', isCorrect: true },
-      { label: '朝・昼・夜の 3つの 海の 姿', isCorrect: false },
+      { label: 'キリバスを つくる 3つの 諸島グループ', isCorrect: true },
+      { label: '朝・昼・夜の 3つの 時間帯の 海の姿', isCorrect: false },
       { label: '太平洋・インド洋・大西洋の 3つの 海', isCorrect: false },
-      { label: '過去・現在・未来の 3つの 時代', isCorrect: false }
+      { label: '過去・現在・未来を むすぶ 3つの 時代', isCorrect: false }
     ],
     answerFlagCode: 'ki',
     explanation: '17本の 光は ギルバート諸島16島＋バナバ島、3本の 波は 広大な 海に 広がる 3つの 諸島グループを 正確に あらわしているよ！'
@@ -701,7 +701,7 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     hintFlagCode: 'gy',
     question: '南米大陸の 北部に あり、みどりの 森の 地に 赤と 金色の 二重の とがった 三角形が 右端まで のびる こっきは「黄金の 〇〇」と よばれる？',
     choices: [
-      { label: 'おうごんの やじり（ゴールデン・アローヘッド）', isCorrect: true },
+      { label: 'おうごんの やじり', isCorrect: true },
       { label: 'おうごんの ロケット', isCorrect: false },
       { label: 'おうごんの くちばし', isCorrect: false },
       { label: 'おうごんの ピラミッド', isCorrect: false }
@@ -749,10 +749,10 @@ export const EXTRA_KENTEI_21: StaticKenteiQuestion[] = [
     hintFlagCode: 'lv',
     question: 'オーストリアと ラトビアは どちらも「赤・白・赤」の 横3段ですが、バルト三国の ラトビア国旗を 見分ける 2つの 決定的な 違いは？',
     choices: [
-      { label: '赤が 暗い えび茶色（カーマインレッド）で、まんなかの 白い帯が とても 細い（2:1:2）', isCorrect: true },
-      { label: 'ラトビアの ほうが 正方形（1:1）である', isCorrect: false },
-      { label: 'ラトビアには 左上に 小さな 金の 星が ある', isCorrect: false },
-      { label: 'ラトビアの 白い 帯は 波線（ギザギザ）に なっている', isCorrect: false }
+      { label: '赤が 暗い えび茶色で、まんなかの 白い帯が 細い', isCorrect: true },
+      { label: '赤が 明るい 朱色で、全体の 形が 正方形に 近い', isCorrect: false },
+      { label: '左上に 小さな 金の 星があり、横幅が 2倍ある', isCorrect: false },
+      { label: 'まんなかの 白い帯が 波線で、裏面に 紋章が ある', isCorrect: false }
     ],
     answerFlagCode: 'lv',
     explanation: '1級の 三色旗見分けの 鉄板！ 明るい赤で 1:1:1 の 等幅なのが オーストリア、渋い 暗赤色（ラトビアン・レッド）で 白帯が 細い（2:1:2）のが ラトビアだよ！'

@@ -10,7 +10,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'fr',
     question: 'フランスの こっきのように、3つの いろを ならべた こっきを フランスごで なんと よぶかな？',
     choices: [
-      { label: 'トリコロール（三色旗）', isCorrect: true },
+      { label: 'トリコロール', isCorrect: true },
       { label: 'ユニオン・ジャック', isCorrect: false },
       { label: 'サザンクロス', isCorrect: false },
       { label: 'モノクローム', isCorrect: false }
@@ -26,7 +26,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'au',
     question: 'オーストラリアで とても ゆうめいな どうぶつ「カンガルー」は、オーストラリアの こっきの なかに えがかれているかな？',
     choices: [
-      { label: 'えがかれていない（ユニオンジャックと ほしだけ）', isCorrect: true },
+      { label: 'えがかれていない', isCorrect: true },
       { label: 'まんなかに おおきく 1ぴき いる', isCorrect: false },
       { label: 'コアラと いっしょに えがかれている', isCorrect: false },
       { label: 'みぎしたに ちいさく ジャンプしている', isCorrect: false }
@@ -58,7 +58,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'de',
     question: 'ドイツの こっきは よこに 3だんの いろが ならんでいるよ。うえから どの じゅんばん かな？',
     choices: [
-      { label: 'くろ・あか・きいろ（金色）', isCorrect: true },
+      { label: 'くろ・あか・きいろ', isCorrect: true },
       { label: 'あか・しろ・あお', isCorrect: false },
       { label: 'みどり・しろ・オレンジ', isCorrect: false },
       { label: 'あお・きいろ・あか', isCorrect: false }
@@ -90,9 +90,9 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'in',
     question: 'カレーや タージマハルで ゆうめいな インドの こっきの まんなかには、どんな マークが えがかれているかな？',
     choices: [
-      { label: 'あおい しゃりん（糸車のわっか・チャクラ）', isCorrect: true },
+      { label: 'あおい 糸車の わっか', isCorrect: true },
       { label: 'きんいろの ゾウさん', isCorrect: false },
-      { label: 'あかい おはな', isCorrect: false },
+      { label: 'あかい ハスの おはな', isCorrect: false },
       { label: 'みどりの クジャク', isCorrect: false }
     ],
     answerFlagCode: 'in',
@@ -186,7 +186,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'eg',
     question: 'ピラミッドで ゆうめいな エジプトの こっき（あか・しろ・くろ）の まんなかに、きんいろで えがかれている とりは なにかな？',
     choices: [
-      { label: 'ワシ（サラディンのワシ）', isCorrect: true },
+      { label: 'ワシ', isCorrect: true },
       { label: 'ペンギン', isCorrect: false },
       { label: 'フクロウ', isCorrect: false },
       { label: 'ハト', isCorrect: false }
@@ -234,7 +234,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'za',
     question: 'みなみアフリカの カラフルな こっきは、横にした「Y」のような かたちで ぜんぶで なんしょく つかわれているかな？',
     choices: [
-      { label: '6しょく（あか・あお・みどり・きいろ・くろ・しろ）', isCorrect: true },
+      { label: '6しょく', isCorrect: true },
       { label: '2しょく', isCorrect: false },
       { label: '3しょく', isCorrect: false },
       { label: '10しょく', isCorrect: false }
@@ -314,7 +314,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'my',
     question: 'マレーシアの こっきは アメリカの しましまに すこし にてるけれど、左上の あおい 四角の なかには なにが えがかれているかな？',
     choices: [
-      { label: 'きいろい みかづき と トゲトゲの ほし（14光線）', isCorrect: true },
+      { label: 'きいろい みかづき と ほし', isCorrect: true },
       { label: 'しろい ほし 50こ', isCorrect: false },
       { label: 'ふたごの のっぽタワー', isCorrect: false },
       { label: 'あかい カエデの はっぱ', isCorrect: false }
@@ -364,7 +364,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'pg',
     question: 'パプアニューギニアの あかと くろの こっきに、きいろい シルエットで えがかれている きれいな かざり羽の とりは なにかな？',
     choices: [
-      { label: 'ゴクラクチョウ（極楽鳥）', isCorrect: true },
+      { label: 'ゴクラクチョウ', isCorrect: true },
       { label: 'キーウィ', isCorrect: false },
       { label: 'ペンギン', isCorrect: false },
       { label: 'ペリカン', isCorrect: false }
@@ -428,7 +428,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'al',
     question: 'ヨーロッパの アルバニアの まっかな こっきに くろく えがかれている ワシには、どんな めずらしい とくちょうが あるかな？',
     choices: [
-      { label: 'あたまが 2つ ある（双頭のワシ）', isCorrect: true },
+      { label: 'あたまが 2つ ある', isCorrect: true },
       { label: 'あしが 4ほん ある', isCorrect: false },
       { label: 'しっぽが ヘビに なっている', isCorrect: false },
       { label: 'メガネを かけている', isCorrect: false }
@@ -444,7 +444,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'gh',
     question: 'チョコレートの カカオで ゆうめいな ガーナの こっき（あか・きいろ・みどり）の まんなかには、なにいろの ほしが あるかな？',
     choices: [
-      { label: 'くろい ほし（ブラックスター）', isCorrect: true },
+      { label: 'くろい ほし', isCorrect: true },
       { label: 'しろい ほし', isCorrect: false },
       { label: 'あおい ほし', isCorrect: false },
       { label: 'ピンクの ほし', isCorrect: false }
@@ -508,7 +508,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'kz',
     question: 'カザフスタンの きれいな みずいろの こっきで、きんいろの たいようの すぐ したを 気持ちよさそうに とんでいる とりは なにかな？',
     choices: [
-      { label: 'おおきな ワシ（ステップワシ）', isCorrect: true },
+      { label: 'ワシ', isCorrect: true },
       { label: 'ツル', isCorrect: false },
       { label: 'ハクチョウ', isCorrect: false },
       { label: 'ツバメ', isCorrect: false }
@@ -524,7 +524,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'ki',
     question: 'せかいで いちばん はやく あたらしい 1日（あさ）が やってくる キリバスの こっきには、なみと たいようの うえに なにが とんでいるかな？',
     choices: [
-      { label: 'きいろい うみの とり（グンカンドリ）', isCorrect: true },
+      { label: 'グンカンドリ', isCorrect: true },
       { label: 'トビウオ', isCorrect: false },
       { label: 'ひこうき', isCorrect: false },
       { label: 'ウミガメ', isCorrect: false }
@@ -556,7 +556,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'il',
     question: 'イスラエルの しろと あおの こっきの まんなかに えがかれている「ダビデの ほし」は、いくつの とがった 角が ある ほし かな？',
     choices: [
-      { label: '6つ（2つの 三角形を かさねた 六芒星）', isCorrect: true },
+      { label: '6つ', isCorrect: true },
       { label: '4つ', isCorrect: false },
       { label: '5つ', isCorrect: false },
       { label: '8つ', isCorrect: false }
@@ -684,7 +684,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'ge',
     question: 'コーカサス地方の ジョージアの こっきは、まっしろな 地に「あかい じゅうじ（十字）」が ぜんぶで いくつ えがかれているかな？',
     choices: [
-      { label: 'おおきな 1つと ちいさな 4つで「合計 5つ」', isCorrect: true },
+      { label: 'ぜんぶで 5つ', isCorrect: true },
       { label: 'まんなかに 1つだけ', isCorrect: false },
       { label: 'よこに 3つ', isCorrect: false },
       { label: 'ぜんぶで 10こ', isCorrect: false }
@@ -766,7 +766,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'cz',
     question: 'ロシア・チェコ・スロバキア・セルビアなど、東ヨーロッパの スラブ系の くにぐにに おおい「しろ・あお・あか」の 3しょくを なんと よぶかな？',
     choices: [
-      { label: 'はんスラブしょく（汎スラブ色）', isCorrect: true },
+      { label: 'はんスラブしょく', isCorrect: true },
       { label: 'パン・アフリカしょく', isCorrect: false },
       { label: 'パン・アラブしょく', isCorrect: false },
       { label: 'バルト・カラー', isCorrect: false }
@@ -830,7 +830,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'tz',
     question: 'タンザニアの ナナメ帯の こっき（みどり・きいろ・くろ・みずいろ）は、1964年に「タンガニーカ」と どの しまぐにが 合体して うまれた？',
     choices: [
-      { label: 'ザンジバル（タンガニーカ＋ザンジバル＝タンザニア！）', isCorrect: true },
+      { label: 'ザンジバル', isCorrect: true },
       { label: 'マダガスカル', isCorrect: false },
       { label: 'モーリシャス', isCorrect: false },
       { label: 'コモロ', isCorrect: false }
@@ -862,7 +862,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'sz',
     question: '白と黒の 牛皮の 盾と 槍が えがかれた アフリカ南部の 王国「エスワティニ」は、2018年まで なんという 国名で よばれていた？',
     choices: [
-      { label: 'スワジランド（スイスと間違えやすいため変更）', isCorrect: true },
+      { label: 'スワジランド', isCorrect: true },
       { label: 'ローデシア', isCorrect: false },
       { label: 'ザイール', isCorrect: false },
       { label: 'セイロン', isCorrect: false }
@@ -894,7 +894,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'gq',
     question: 'せきどうギニアの こっきの まんなかの 白い 盾には、むかし スペイン王室と 条約を むすんだ 歴史を 記念して どんな 木が えがかれている？',
     choices: [
-      { label: 'パンヤの木（きぬわたの木・コットンツリー）', isCorrect: true },
+      { label: 'パンヤの木', isCorrect: true },
       { label: 'バオバブの木', isCorrect: false },
       { label: 'サクラの木', isCorrect: false },
       { label: 'リンゴの木', isCorrect: false }
@@ -926,10 +926,10 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'mh',
     question: 'マーシャルしょとうの こっきは、左下から 右上へ「オレンジと しろ」の 2本の 帯が だんだん 太く のびているよ。この 2本の 帯は なにを あらわす？',
     choices: [
-      { label: '赤道（せきどう）と、2列に ならぶ サンゴの 島々の 列（ラタック列島とラリック列島）', isCorrect: true },
-      { label: '飛行機雲（ひこうきぐも）の あと', isCorrect: false },
-      { label: '海から とびだす トビウオの ジャンプ', isCorrect: false },
-      { label: '火山から ふきだす マグマ', isCorrect: false }
+      { label: '赤道と 2列に ならぶ サンゴの 島々', isCorrect: true },
+      { label: '太平洋を わたる 大きな 船の 航路', isCorrect: false },
+      { label: '海から とびだす トビウオの 軌跡', isCorrect: false },
+      { label: '海底火山から ふきだす マグマの 光', isCorrect: false }
     ],
     answerFlagCode: 'mh',
     explanation: '夕焼け（オレンジ）と 日の出（白）の 2列に ならぶ 島々の 列が、赤道から 右上へ どんどん 発展していく 姿を あらわしているよ！'
@@ -942,10 +942,10 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'fm',
     question: 'ミクロネシアれんぽうの 水色の こっきには、ひし形（ダイヤ型）に 4つの しろい ほしが ならんでいるよ。なぜ 4つ なのかな？',
     choices: [
-      { label: '600以上の 島々が「ヤップ・チューク・ポンペイ・コスラエ」の 4つの 州に わかれているから', isCorrect: true },
-      { label: '1年が 春・夏・秋・冬の 4つの 季節だから', isCorrect: false },
+      { label: '島々が 4つの 州に わかれているから', isCorrect: true },
+      { label: '1年が 4つの 季節に わかれているから', isCorrect: false },
       { label: '4人の 探検家が みつけた 島だから', isCorrect: false },
-      { label: '東西南北の コンパスを あらわしているから', isCorrect: false }
+      { label: '東西南北の 4方向を あらわすから', isCorrect: false }
     ],
     answerFlagCode: 'fm',
     explanation: '連邦（れんぽう）を つくる 4つの 島の グループ（4州）が 太平洋の 海（水色）で 仲良く まとまっている 印だよ！'
@@ -958,7 +958,7 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'va',
     question: 'せかいで いちばん ちいさな くに バチカンの 正方形の こっき（きいろと しろ）の 右側には、教皇の 冠の したに なにが 2本 クロスしている？',
     choices: [
-      { label: 'きんいろと ぎんいろの 2ほんの カギ（天国の鍵）', isCorrect: true },
+      { label: '2ほんの カギ', isCorrect: true },
       { label: '2ほんの ラッパ', isCorrect: false },
       { label: '2ほんの オリーブの 枝', isCorrect: false },
       { label: '2ほんの ろうそく', isCorrect: false }
@@ -974,10 +974,10 @@ export const EXTRA_KENTEI_543: StaticKenteiQuestion[] = [
     hintFlagCode: 'bb',
     question: 'カリブ海の バルバドスの こっき（あお・きいろ・あお）の まんなかには、海の神 ポセイドンが もつ ある道具の「先っぽだけ」が 黒く 描かれています。なにかな？',
     choices: [
-      { label: '三又の やり（トライデント・ほこ）の 先端', isCorrect: true },
-      { label: '船の イカリ（錨）', isCorrect: false },
-      { label: 'つりざおの ハリ', isCorrect: false },
-      { label: 'おうさまの フォーク', isCorrect: false }
+      { label: '三又の やりの 先端', isCorrect: true },
+      { label: '大きな 船の イカリ', isCorrect: false },
+      { label: '金の つりざおの ハリ', isCorrect: false },
+      { label: '王さまの フォーク', isCorrect: false }
     ],
     answerFlagCode: 'bb',
     explanation: '柄（もちて）が 折れた 三又の 槍「ブロークン・トライデント」は、イギリスの 植民地支配から きっぱり 独立したことを 力強く あらわしているよ！'

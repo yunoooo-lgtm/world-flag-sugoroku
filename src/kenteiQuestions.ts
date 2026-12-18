@@ -5,8 +5,10 @@ export interface StaticKenteiQuestion {
   grade: KenteiGradeId;
   drillTag: KenteiDrillId;
   format: 'choice4' | 'written';
-  /** 問題表示時に見せる国旗コード（省略時は国旗を隠して出題し、回答後に answerFlagCode を表示） */
+  /** 問題表示時からすぐ見せる国旗コード（「この国旗はどこの国？」形式のみ使用） */
   promptFlagCode?: string;
+  /** 最初は隠しておき、「💡 ヒント：こっきを みる」を押したときに表示する国旗コード */
+  hintFlagCode?: string;
   question: string;
   /** 4択問題の選択肢（シャッフルされて表示） */
   choices?: Array<{
@@ -33,7 +35,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '5',
     drillTag: 'living_nature',
     format: 'choice4',
-    promptFlagCode: 'ca',
+    hintFlagCode: 'ca',
     question: 'カナダの こっきの まんなかに えがかれている おおきな あかい はっぱは、なんの きの はっぱ かな？',
     choices: [
       { label: 'カエデ（サトウカエデ）', isCorrect: true },
@@ -49,7 +51,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '5',
     drillTag: 'sky_celestial',
     format: 'choice4',
-    promptFlagCode: 'jp',
+    hintFlagCode: 'jp',
     question: 'にほんの こっきは「ひのまる（日の丸）」と よばれるけれど、法律（ほうりつ）での 正式（せいしき）な よびかたは どれかな？',
     choices: [
       { label: 'にっしょうき（日章旗）', isCorrect: true },
@@ -65,7 +67,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '5',
     drillTag: 'sky_celestial',
     format: 'choice4',
-    promptFlagCode: 'us',
+    hintFlagCode: 'us',
     question: 'アメリカの こっき「せいじょうき（星条旗）」の 左上にある しろい ほしは、ぜんぶで いくつ あるかな？',
     choices: [
       { label: '50こ', isCorrect: true },
@@ -81,7 +83,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '5',
     drillTag: 'sky_celestial',
     format: 'choice4',
-    promptFlagCode: 'cn',
+    hintFlagCode: 'cn',
     question: 'ちゅうごく（中国）の まっかな こっきには、おおきな ほしと ちいさな ほしを あわせて ぜんぶで いくつの ほしが あるかな？',
     choices: [
       { label: '5つ（五星紅旗）', isCorrect: true },
@@ -97,7 +99,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '5',
     drillTag: 'weapon_crown_cross',
     format: 'choice4',
-    promptFlagCode: 'gb',
+    hintFlagCode: 'gb',
     question: '3つの じゅうじ（十字）を かさねて つくられた イギリスの こっきの ゆうめいな よびなは どれかな？',
     choices: [
       { label: 'ユニオン・ジャック', isCorrect: true },
@@ -113,7 +115,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '5',
     drillTag: 'weapon_crown_cross',
     format: 'choice4',
-    promptFlagCode: 'ch',
+    hintFlagCode: 'ch',
     question: 'スイスの こっきの「あか」と「しろ」の いろを ぎゃくにして つくられた、びょういんや きゅうきゅうしゃで おなじみの マークは？',
     choices: [
       { label: 'せきじゅうじ（赤十字）マーク', isCorrect: true },
@@ -129,7 +131,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '5',
     drillTag: 'sky_celestial',
     format: 'choice4',
-    promptFlagCode: 'br',
+    hintFlagCode: 'br',
     question: 'ブラジルの こっきの まんなかにある あおい まるの なかには、なにが えがかれているかな？',
     choices: [
       { label: 'よぞらの ほしぞら（星座）', isCorrect: true },
@@ -145,7 +147,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '5',
     drillTag: 'sky_celestial',
     format: 'choice4',
-    promptFlagCode: 'au',
+    hintFlagCode: 'au',
     question: 'オーストラリアや サモアなどの こっきに えがかれている、南半球（みなみはんきゅう）の よぞらに みえる じゅうじの せいざは？',
     choices: [
       { label: 'みなみじゅうじせい（南十字星）', isCorrect: true },
@@ -163,12 +165,13 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '4',
     drillTag: 'lookalikes',
     format: 'choice4',
+    hintFlagCode: 'ua',
     question: 'うえが「あおい そら」、したが「きいろい コムギばたけ」の 2しょくだけで できた こっきは どこの くにかな？',
     choices: [
-      { label: 'ウクライナ', flagCode: 'ua', isCorrect: true },
-      { label: 'ポーランド', flagCode: 'pl', isCorrect: false },
-      { label: 'シエラレオネ', flagCode: 'sl', isCorrect: false },
-      { label: 'ラトビア', flagCode: 'lv', isCorrect: false }
+      { label: 'ウクライナ', isCorrect: true },
+      { label: 'ポーランド', isCorrect: false },
+      { label: 'シエラレオネ', isCorrect: false },
+      { label: 'ラトビア', isCorrect: false }
     ],
     answerFlagCode: 'ua',
     explanation: 'ウクライナの こっきは、どこまでも ひろがる「あおい そら」と ゆたかな「きいろい コムギ畑」の 2しょくだよ！（国旗検定4級の代表出題パターン！）'
@@ -178,7 +181,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '4',
     drillTag: 'sky_celestial',
     format: 'choice4',
-    promptFlagCode: 'ag',
+    hintFlagCode: 'ag',
     question: 'アンティグア・バーブーダの こっきで、くろい そらと あおい うみの あいだに のぼっている きんいろの マークは なにかな？',
     choices: [
       { label: 'あたらしい 時代の たいよう', isCorrect: true },
@@ -194,7 +197,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '4',
     drillTag: 'living_nature',
     format: 'choice4',
-    promptFlagCode: 'lb',
+    hintFlagCode: 'lb',
     question: 'レバノンの こっきの まんなかに おおきく えがかれている みどりいろの きは、なんの き かな？',
     choices: [
       { label: 'レバノンズギ（杉の木）', isCorrect: true },
@@ -210,7 +213,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '4',
     drillTag: 'sky_celestial',
     format: 'choice4',
-    promptFlagCode: 'pw',
+    hintFlagCode: 'pw',
     question: 'パラオの こっきは にほんの 日の丸に そっくりだけれど、あおい うみに うかぶ「きいろい まる」は なにを あらわしているかな？',
     choices: [
       { label: 'まんげつ（満月）', isCorrect: true },
@@ -226,7 +229,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '4',
     drillTag: 'living_nature',
     format: 'choice4',
-    promptFlagCode: 'bt',
+    hintFlagCode: 'bt',
     question: 'ブータンの こっきに いる しろい りゅう（雷龍ドゥルク）が、4ほんの あしで しっかり つかんでいる まるい ものは なにかな？',
     choices: [
       { label: 'ほうぎょく（宝玉・たからのたま）', isCorrect: true },
@@ -242,7 +245,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '4',
     drillTag: 'living_nature',
     format: 'choice4',
-    promptFlagCode: 'mx',
+    hintFlagCode: 'mx',
     question: 'メキシコの こっきの まんなかで、サボテンの うえに とまった ワシが くちばしで くわえている いきものは なにかな？',
     choices: [
       { label: 'ヘビ', isCorrect: true },
@@ -258,7 +261,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '4',
     drillTag: 'history_master',
     format: 'choice4',
-    promptFlagCode: 'et',
+    hintFlagCode: 'et',
     question: 'エチオピアの こっきが お手本になり、ガーナや セネガルなど アフリカの こっきに たくさん つかわれている「みどり・きいろ・あか」を なんと よぶかな？',
     choices: [
       { label: 'パン・アフリカしょく（色）', isCorrect: true },
@@ -274,7 +277,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '4',
     drillTag: 'weapon_crown_cross',
     format: 'choice4',
-    promptFlagCode: 'se',
+    hintFlagCode: 'se',
     question: 'スウェーデンや デンマークのように、たての 線が すこし 左（ポール側）に よった じゅうじの デザインを なんと よぶかな？',
     choices: [
       { label: 'スカンジナビアじゅうじ', isCorrect: true },
@@ -290,7 +293,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '4',
     drillTag: 'living_nature',
     format: 'choice4',
-    promptFlagCode: 'lk',
+    hintFlagCode: 'lk',
     question: 'スリランカの こっきで、きんいろの ライオンが みぎの まえあしに もっている ものは なにかな？',
     choices: [
       { label: 'けん（剣）', isCorrect: true },
@@ -306,7 +309,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '4',
     drillTag: 'sky_celestial',
     format: 'choice4',
-    promptFlagCode: 'tw',
+    hintFlagCode: 'tw',
     question: 'たいわん（台湾）の はたの 左上に えがかれている しろい たいようからは、なんぼんの ひかりが でているかな？',
     choices: [
       { label: '12ほん', isCorrect: true },
@@ -324,7 +327,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '3',
     drillTag: 'history_master',
     format: 'choice4',
-    promptFlagCode: 'us',
+    hintFlagCode: 'us',
     question: '1959年に アラスカが アメリカの 州になり、星条旗の ほしが「49こ」に なりました。この「ほし49この こっき」は なんねんかん つづいたかな？',
     choices: [
       { label: 'たった 1ねんかん（翌年ハワイが州になり50個に！）', isCorrect: true },
@@ -340,7 +343,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '3',
     drillTag: 'history_master',
     format: 'choice4',
-    promptFlagCode: 'us',
+    hintFlagCode: 'us',
     question: 'アメリカの こっきの あかと しろの しましまは「13ぼん」あります。この 13 という 数字は なにの かずかな？',
     choices: [
       { label: 'イギリスから 独立（どくりつ）したときの 最初の 13州', isCorrect: true },
@@ -356,7 +359,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '3',
     drillTag: 'history_master',
     format: 'choice4',
-    promptFlagCode: 'jo',
+    hintFlagCode: 'jo',
     question: 'ヨルダン・クウェート・アラブ首長国連邦などに 共通して つかわれている「あか・しろ・くろ・みどり」の 4しょくを なんと よぶかな？',
     choices: [
       { label: 'パン・アラブしょく（汎アラブ色）', isCorrect: true },
@@ -372,7 +375,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '3',
     drillTag: 'history_master',
     format: 'choice4',
-    promptFlagCode: 'ph',
+    hintFlagCode: 'ph',
     question: 'フィリピンの こっきは ふだん「うえが あお・したが あか」だけれど、上下を ぎゃくにして「うえを あか」にして かかげるのは どんなとき？',
     choices: [
       { label: 'くにが 戦争（せんそう）や 非常事態の とき', isCorrect: true },
@@ -388,13 +391,13 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '3',
     drillTag: 'history_master',
     format: 'choice4',
-    promptFlagCode: 'ch',
+    hintFlagCode: 'va',
     question: 'スイスと ならんで、せかいで 2つしか ない「正方形（たてと よこが おなじ ながさ）」の こっきは どこの くにかな？',
     choices: [
-      { label: 'バチカン', flagCode: 'va', isCorrect: true },
-      { label: 'モナコ', flagCode: 'mc', isCorrect: false },
-      { label: 'サンマリノ', flagCode: 'sm', isCorrect: false },
-      { label: 'マルタ', flagCode: 'mt', isCorrect: false }
+      { label: 'バチカン', isCorrect: true },
+      { label: 'モナコ', isCorrect: false },
+      { label: 'サンマリノ', isCorrect: false },
+      { label: 'マルタ', isCorrect: false }
     ],
     answerFlagCode: 'va',
     explanation: '世界で 正方形（1たい1）の こっきは「スイス」と「バチカン」の 2か国だけ！ ぜひ セットで おぼえよう！'
@@ -404,7 +407,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '3',
     drillTag: 'living_nature',
     format: 'choice4',
-    promptFlagCode: 'ug',
+    hintFlagCode: 'ug',
     question: 'ウガンダの こっきの まんなかで、片足（かたあし）を あげて「前へ すすむ くに」を あらわしている とりは なにかな？',
     choices: [
       { label: 'ホオジロカンムリヅル（ツル）', isCorrect: true },
@@ -420,7 +423,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '3',
     drillTag: 'history_master',
     format: 'written',
-    promptFlagCode: 'np',
+    hintFlagCode: 'np',
     question: '【きじゅつ】せかいで ただひとつ、四角形ではなく 2つの 三角形が かさなった かたちを している くにの なまえは？',
     writtenAnswer: 'ネパール',
     writtenDisplayAnswer: 'ネパール',
@@ -433,7 +436,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '3',
     drillTag: 'living_nature',
     format: 'written',
-    promptFlagCode: 'ca',
+    hintFlagCode: 'ca',
     question: '【きじゅつ】カナダの こっきの まんなかに おおきく えがかれている あかい はっぱは、なんの きの はっぱ？（カタカナ3もじ）',
     writtenAnswer: 'カエデ',
     writtenDisplayAnswer: 'カエデ（サトウカエデ）',
@@ -446,7 +449,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '3',
     drillTag: 'lookalikes',
     format: 'written',
-    promptFlagCode: 'ci',
+    hintFlagCode: 'ci',
     question: '【きじゅつ】アイルランドと 左右が ぎゃくで、左から「オレンジ・しろ・みどり」に ならんでいる アフリカの くには？',
     writtenAnswer: 'コートジボワール',
     writtenDisplayAnswer: 'コートジボワール',
@@ -459,7 +462,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '3',
     drillTag: 'lookalikes',
     format: 'written',
-    promptFlagCode: 'bd',
+    hintFlagCode: 'bd',
     question: '【きじゅつ】ゆたかな みどり地に、すこし 左寄りの まっかな たいようが えがかれている 南アジアの くには？',
     writtenAnswer: 'バングラデシュ',
     writtenDisplayAnswer: 'バングラデシュ',
@@ -472,7 +475,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '3',
     drillTag: 'living_nature',
     format: 'written',
-    promptFlagCode: 'cy',
+    hintFlagCode: 'cy',
     question: '【きじゅつ】まっしろな こっきに、オレンジいろの「しまの 地図」と 2本の オリーブの 枝が えがかれている しまぐには？',
     writtenAnswer: 'キプロス',
     writtenDisplayAnswer: 'キプロス',
@@ -487,7 +490,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '2',
     drillTag: 'weapon_crown_cross',
     format: 'choice4',
-    promptFlagCode: 'om',
+    hintFlagCode: 'om',
     question: 'オマーンの こっきの 左上に えがかれている、先が まがった さやに はいった イスラム文化の 伝統的な たんけん（短剣）の なまえは？',
     choices: [
       { label: 'ハンジャル', isCorrect: true },
@@ -503,12 +506,13 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '2',
     drillTag: 'living_nature',
     format: 'choice4',
+    hintFlagCode: 'dm',
     question: 'こっきでは とっても めずらしい「むらさきいろ」の むねを もつ オウム（シスロウオウム）が まんなかに いる カリブ海の くには？',
     choices: [
-      { label: 'ドミニカこく', flagCode: 'dm', isCorrect: true },
-      { label: 'ドミニカきょうわこく', flagCode: 'do', isCorrect: false },
-      { label: 'セントビンセント・グレナディーン', flagCode: 'vc', isCorrect: false },
-      { label: 'グレナダ', flagCode: 'gd', isCorrect: false }
+      { label: 'ドミニカこく', isCorrect: true },
+      { label: 'ドミニカきょうわこく', isCorrect: false },
+      { label: 'セントビンセント・グレナディーン', isCorrect: false },
+      { label: 'グレナダ', isCorrect: false }
     ],
     answerFlagCode: 'dm',
     explanation: '紫色の 染料は むかし とても 高価だったため 紫を つかう 国旗は 超レア！「ドミニカ国（dm）」の 国鳥シスロウオウムに 使われているよ！'
@@ -518,7 +522,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '2',
     drillTag: 'weapon_crown_cross',
     format: 'choice4',
-    promptFlagCode: 'gr',
+    hintFlagCode: 'gr',
     question: 'ギリシャの こっきの あおと しろの しましまは「9ほん」あります。この 9ほんは なにを あらわしているかな？',
     choices: [
       { label: '「自由か 死か」という ギリシャ語の 合言葉の 9つの 音（音節）', isCorrect: true },
@@ -534,7 +538,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '2',
     drillTag: 'living_nature',
     format: 'choice4',
-    promptFlagCode: 'gd',
+    hintFlagCode: 'gd',
     question: 'グレナダの こっきの 左側の みどりの 三角の なかに ちょこんと えがかれている、ハンバーグ料理などにも つかう この島の 名産スパイスは？',
     choices: [
       { label: 'ナツメグの 実', isCorrect: true },
@@ -550,7 +554,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '2',
     drillTag: 'weapon_crown_cross',
     format: 'choice4',
-    promptFlagCode: 'sa',
+    hintFlagCode: 'sa',
     question: 'サウジアラビアの こっきは、かなしい 出来事が あっても 絶対に ポールの 途中まで 下げる「半旗（はんき）」に しません。なぜかな？',
     choices: [
       { label: '神聖（しんせい）な 信仰の ことばが アラビア語で 書かれているから', isCorrect: true },
@@ -566,7 +570,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '2',
     drillTag: 'history_master',
     format: 'choice4',
-    promptFlagCode: 'gb',
+    hintFlagCode: 'gb',
     question: 'イギリスの ユニオン・ジャックには イングランド・スコットランド・アイルランドの 十字が 入っていますが、デザインに 入っていない 4つ目の 地域は？',
     choices: [
       { label: 'ウェールズ（赤いドラゴンの旗をもつ地域）', isCorrect: true },
@@ -582,7 +586,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '2',
     drillTag: 'sky_celestial',
     format: 'written',
-    promptFlagCode: 'kr',
+    hintFlagCode: 'kr',
     question: '【きじゅつ】かんこく（韓国）の こっきの 正式な よびなは、まんなかの あかと あおの まるから「〇〇〇〇〇き（太極旗）」？（ひらがな6もじ）',
     writtenAnswer: 'たいきょくき',
     writtenDisplayAnswer: 'たいきょくき（太極旗）',
@@ -595,7 +599,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '2',
     drillTag: 'weapon_crown_cross',
     format: 'written',
-    promptFlagCode: 'om',
+    hintFlagCode: 'om',
     question: '【きじゅつ】オマーンの こっきの 左上に えがかれている、伝統的な たんけん（短剣）の なまえは？（カタカナ5もじ）',
     writtenAnswer: 'ハンジャル',
     writtenDisplayAnswer: 'ハンジャル',
@@ -608,7 +612,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '2',
     drillTag: 'weapon_crown_cross',
     format: 'written',
-    promptFlagCode: 'dk',
+    hintFlagCode: 'dk',
     question: '【きじゅつ】1219年に そらから 舞いおりた 伝説が あり、世界最古級の こっき「ダンネブロ」を もつ 北欧の くには？',
     writtenAnswer: 'デンマーク',
     writtenDisplayAnswer: 'デンマーク',
@@ -621,7 +625,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '2',
     drillTag: 'lookalikes',
     format: 'written',
-    promptFlagCode: 'qa',
+    hintFlagCode: 'qa',
     question: '【きじゅつ】バーレーンの ギザギザは 5つだけれど、えび茶色と しろの こまかい ギザギザが「9つ」ある ほそながい こっきの くには？',
     writtenAnswer: 'カタール',
     writtenDisplayAnswer: 'カタール',
@@ -634,7 +638,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '2',
     drillTag: 'lookalikes',
     format: 'written',
-    promptFlagCode: 'ec',
+    hintFlagCode: 'ec',
     question: '【きじゅつ】コロンビアと おなじ「きいろ・あお・あか（2:1:1）」の まんなかに、アンデスコンドルの 国章が ついた 南米の くには？',
     writtenAnswer: 'エクアドル',
     writtenDisplayAnswer: 'エクアドル',
@@ -647,7 +651,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '2',
     drillTag: 'weapon_crown_cross',
     format: 'written',
-    promptFlagCode: 'ao',
+    hintFlagCode: 'ao',
     question: '【きじゅつ】うえが あか・したが くろで、まんなかに 半分の「はぐるま（歯車）」と 大きな なた「マチェーテ」が クロスしている アフリカの くには？',
     writtenAnswer: 'アンゴラ',
     writtenDisplayAnswer: 'アンゴラ',
@@ -662,12 +666,13 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'sky_celestial',
     format: 'choice4',
+    hintFlagCode: 'br',
     question: 'みなみじゅうじせい（南十字星）を えがいた こっきの うち、「天球の 外側から 地球を 見通した 図」のため 実際の 夜空と【左右が ぎゃく】に なっているのは？',
     choices: [
-      { label: 'ブラジル', flagCode: 'br', isCorrect: true },
-      { label: 'オーストラリア', flagCode: 'au', isCorrect: false },
-      { label: 'サモア', flagCode: 'ws', isCorrect: false },
-      { label: 'パプアニューギニア', flagCode: 'pg', isCorrect: false }
+      { label: 'ブラジル', isCorrect: true },
+      { label: 'オーストラリア', isCorrect: false },
+      { label: 'サモア', isCorrect: false },
+      { label: 'パプアニューギニア', isCorrect: false }
     ],
     answerFlagCode: 'br',
     explanation: '国旗検定1級の 名物問題！ ブラジルの 星座球は 地球の 外（神さまの視点）から 眺めた 天球儀なので、地上から 見上げた 星空と 左右が 反転しているよ！'
@@ -677,12 +682,13 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'history_master',
     format: 'choice4',
+    hintFlagCode: 'jm',
     question: '2017年に モーリタニアが 赤い帯を 追加したことで、いま 世界の 国旗で ただひとつ「あか・しろ・あお の どの色も 使っていない」国旗になったのは？',
     choices: [
-      { label: 'ジャマイカ（みどり・きいろ・くろ）', flagCode: 'jm', isCorrect: true },
-      { label: 'スリランカ', flagCode: 'lk', isCorrect: false },
-      { label: 'タンザニア', flagCode: 'tz', isCorrect: false },
-      { label: 'バハマ', flagCode: 'bs', isCorrect: false }
+      { label: 'ジャマイカ', isCorrect: true },
+      { label: 'スリランカ', isCorrect: false },
+      { label: 'タンザニア', isCorrect: false },
+      { label: 'バハマ', isCorrect: false }
     ],
     answerFlagCode: 'jm',
     explanation: '198か国すべての 国旗の なかで「あか・しろ・あお」が 1色も 入っていないのは、いまや「ジャマイカ（緑・黄・黒）」ただ1か国だけなんだ！'
@@ -692,7 +698,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'weapon_crown_cross',
     format: 'choice4',
-    promptFlagCode: 'mt',
+    hintFlagCode: 'mt',
     question: 'マルタの こっきの 左上に えがかれている 銀色の 十字メダルは、第二次世界大戦での 島民の 勇気を たたえて おくられた なんという 勲章（くんしょう）？',
     choices: [
       { label: 'ジョージ・クロス勲章', isCorrect: true },
@@ -708,7 +714,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'sky_celestial',
     format: 'choice4',
-    promptFlagCode: 'ar',
+    hintFlagCode: 'ar',
     question: 'アルゼンチンと ウルグアイの こっきに えがかれている「かおの ある たいよう」は、独立運動が はじまった 月にちなんで なんと よばれる？',
     choices: [
       { label: 'ごがつの たいよう（ソル・デ・マヨ）', isCorrect: true },
@@ -724,7 +730,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'sky_celestial',
     format: 'choice4',
-    promptFlagCode: 'nr',
+    hintFlagCode: 'nr',
     question: 'ナウルの こっきの まんなかを 横切る 細い きいろい ラインと、その すぐ下の 白い 12光線の 星は なにを あらわしている？',
     choices: [
       { label: '赤道（せきどう）の すぐ南（南緯0度32分）にある 自分の 島の 位置！', isCorrect: true },
@@ -740,12 +746,13 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'lookalikes',
     format: 'choice4',
+    hintFlagCode: 'td',
     question: 'ヨーロッパの ルーマニアと ほとんど 見分けが つかない「左から 青・黄・赤」の 縦三色旗（青が少しだけ濃い紺色）を もつ アフリカの くには？',
     choices: [
-      { label: 'チャド', flagCode: 'td', isCorrect: true },
-      { label: 'マリ', flagCode: 'ml', isCorrect: false },
-      { label: 'ギニア', flagCode: 'gn', isCorrect: false },
-      { label: 'ガボン', flagCode: 'ga', isCorrect: false }
+      { label: 'チャド', isCorrect: true },
+      { label: 'マリ', isCorrect: false },
+      { label: 'ギニア', isCorrect: false },
+      { label: 'ガボン', isCorrect: false }
     ],
     answerFlagCode: 'td',
     explanation: '1989年に ルーマニアが 真ん中の 国章を 外したため、先に この3色を つかっていた アフリカの「チャド」が 国連に 相談したほど そっくりな 2枚だよ！'
@@ -770,7 +777,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'lookalikes',
     format: 'choice4',
-    promptFlagCode: 'si',
+    hintFlagCode: 'si',
     question: 'スロベニアの こっき（白・青・赤）の 左上の 紋章に えがかれている 3つの 峰（みね）を もつ 最高峰の 山の なまえは？',
     choices: [
       { label: 'トリグラウ山', isCorrect: true },
@@ -786,7 +793,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'history_master',
     format: 'written',
-    promptFlagCode: 'bw',
+    hintFlagCode: 'bw',
     question: '【1級きじゅつ】乾燥（かんそう）した 土地が おおく、みずいろの こっきに「雨への 願い（雨乞いの気持ち）」を こめ、まんなかに シマウマの 白黒帯を いれた アフリカの くには？',
     writtenAnswer: 'ボツワナ',
     writtenDisplayAnswer: 'ボツワナ（ボツワナ共和国）',
@@ -799,7 +806,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'history_master',
     format: 'written',
-    promptFlagCode: 'py',
+    hintFlagCode: 'py',
     question: '【1級きじゅつ】せかいで ただひとつ、こっきの「おもて（五月の星）」と「うら（ライオンと自由の帽子）」で まんなかの マークが ちがう 南米の くには？',
     writtenAnswer: 'パラグアイ',
     writtenDisplayAnswer: 'パラグアイ',
@@ -812,7 +819,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'history_master',
     format: 'written',
-    promptFlagCode: 'jm',
+    hintFlagCode: 'jm',
     question: '【1級きじゅつ】せかいで ただひとつ「あか・しろ・あお」を 1色も つかわず、みどり・きいろ・くろの 3色だけで できている カリブ海の くには？',
     writtenAnswer: 'ジャマイカ',
     writtenDisplayAnswer: 'ジャマイカ',
@@ -825,7 +832,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'weapon_crown_cross',
     format: 'written',
-    promptFlagCode: 'mz',
+    hintFlagCode: 'mz',
     question: '【1級きじゅつ】こっきに 現代の 自動小銃「AK-47」、農具の「クワ」、教育の「開いた本」が かさねて えがかれている アフリカの くには？',
     writtenAnswer: 'モザンビーク',
     writtenDisplayAnswer: 'モザンビーク',
@@ -838,7 +845,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'living_nature',
     format: 'written',
-    promptFlagCode: 'bz',
+    hintFlagCode: 'bz',
     question: '【1級きじゅつ】マホガニーの おおきな 木の 左右に、斧（おの）と オールを もった「2人の にんげん」が えがかれている 中米の くには？',
     writtenAnswer: 'ベリーズ',
     writtenDisplayAnswer: 'ベリーズ',
@@ -851,7 +858,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'sky_celestial',
     format: 'written',
-    promptFlagCode: 'kg',
+    hintFlagCode: 'kg',
     question: '【1級きじゅつ】あかい こっきの 40本光の たいようの まんなかに、丸い 移動式テント「ユルト」の 天井（てんじょう）が えがかれている 中央アジアの くには？',
     writtenAnswer: 'キルギス',
     writtenDisplayAnswer: 'キルギス',
@@ -864,7 +871,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'weapon_crown_cross',
     format: 'written',
-    promptFlagCode: 'li',
+    hintFlagCode: 'li',
     question: '【1級きじゅつ】1936年の オリンピックで ハイチと こっきが 同じだと 気づき、翌年 左上に 金色の「おうかん（王冠）」を つけ足した ヨーロッパの くには？',
     writtenAnswer: 'リヒテンシュタイン',
     writtenDisplayAnswer: 'リヒテンシュタイン',
@@ -877,7 +884,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'sky_celestial',
     format: 'written',
-    promptFlagCode: 'tv',
+    hintFlagCode: 'tv',
     question: '【1級きじゅつ】みずいろの こっきに、9つの サンゴの しまの「ほんとうの 地図の 並びかた」と おなじ 位置で 9つの 黄色い 星が ならぶ 南太平洋の くには？',
     writtenAnswer: 'ツバル',
     writtenDisplayAnswer: 'ツバル',
@@ -890,7 +897,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'history_master',
     format: 'written',
-    promptFlagCode: 'xk',
+    hintFlagCode: 'xk',
     question: '【1級きじゅつ】キプロスと ならんで「自分の くにの 地図の かたち」が こっきの まんなかに 金色で えがかれ、上に 6つの 白い 星が ならぶ ヨーロッパの くには？',
     writtenAnswer: 'コソボ',
     writtenDisplayAnswer: 'コソボ',
@@ -903,7 +910,7 @@ export const STATIC_KENTEI_QUESTIONS: StaticKenteiQuestion[] = [
     grade: '1',
     drillTag: 'sky_celestial',
     format: 'written',
-    promptFlagCode: 'br',
+    hintFlagCode: 'br',
     question: '【1級きじゅつ】天球の 外側から 見た 星空を えがいたため、みなみじゅうじせいが 実際の 夜空とは「左右ぎゃく」に なっている 南米の くには？',
     writtenAnswer: 'ブラジル',
     writtenDisplayAnswer: 'ブラジル',

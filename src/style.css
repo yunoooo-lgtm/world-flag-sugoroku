@@ -1698,6 +1698,42 @@ button {
   padding: 5px 12px;
 }
 
+.kentei-hint-btn {
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 3px solid #fcc419;
+  background: linear-gradient(180deg, #fff9db 0%, #ffec99 100%);
+  color: #8f4700;
+  font-size: 16px;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #f08c00;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.08s;
+}
+
+.kentei-hint-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #f08c00;
+}
+
+.flag-showcase.hint-pop {
+  animation: hintFlagPop 0.24s ease-out;
+}
+
+@keyframes hintFlagPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .kq-text {
   font-size: 19px;
   font-weight: 900;

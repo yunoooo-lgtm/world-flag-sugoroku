@@ -663,6 +663,22 @@ class FlagSugorokuApp {
       if (q) this.sound.speak(q.speechQuestion);
     });
 
+    // ヒントボタン（押すと隠れていた国旗を表示！）
+    document.getElementById('btn-kentei-hint')!.addEventListener('click', () => {
+      const q = this.getCurrentKenteiQuestion();
+      if (!q || !q.hintFlagCode) return;
+      this.sound.unlock();
+      this.sound.playStepHop(4);
+      document.getElementById('btn-kentei-hint')!.classList.add('hidden');
+      const flagWrap = document.getElementById('kentei-flag-wrap')!;
+      const flagImg = document.getElementById('kentei-flag-img') as HTMLImageElement;
+      flagImg.src = `./flags/${q.hintFlagCode}.svg`;
+      flagWrap.classList.remove('hidden');
+      flagWrap.classList.remove('hint-pop');
+      void flagWrap.offsetWidth;
+      flagWrap.classList.add('hint-pop');
+    });
+
     // 試験中の記述スタイルワンタッチ切替
     document.getElementById('btn-kq-switch-style')!.addEventListener('click', () => {
       const q = this.getCurrentKenteiQuestion();
@@ -904,11 +920,22 @@ class FlagSugorokuApp {
 
     const flagWrap = document.getElementById('kentei-flag-wrap')!;
     const flagImg = document.getElementById('kentei-flag-img') as HTMLImageElement;
+    const hintBtn = document.getElementById('btn-kentei-hint')!;
+    flagWrap.classList.remove('hint-pop');
+
     if (q.promptFlagCode) {
+      // 「この国旗はどこの国？」形式は最初から国旗を表示
       flagWrap.classList.remove('hidden');
       flagImg.src = `./flags/${q.promptFlagCode}.svg`;
-    } else {
+      hintBtn.classList.add('hidden');
+    } else if (q.hintFlagCode) {
+      // 特徴・モチーフ・由来を聞く問題は最初は国旗を伏せ、「💡 ヒント：こっきを みる！」で表示
       flagWrap.classList.add('hidden');
+      hintBtn.classList.remove('hidden');
+    } else {
+      // 4択の選択肢自体が国旗画像（「〇〇の国旗はどれ？」形式）のときは両方非表示
+      flagWrap.classList.add('hidden');
+      hintBtn.classList.add('hidden');
     }
 
     document.getElementById('kentei-question-text')!.textContent = q.question;
@@ -1091,7 +1118,8 @@ class FlagSugorokuApp {
       }
     }
 
-    // 回答後は対象国の国旗を大きく見せる
+    // 回答後はヒントボタンを閉じ、対象国の国旗を大きく見せる
+    document.getElementById('btn-kentei-hint')!.classList.add('hidden');
     const flagWrap = document.getElementById('kentei-flag-wrap')!;
     const flagImg = document.getElementById('kentei-flag-img') as HTMLImageElement;
     flagWrap.classList.remove('hidden');

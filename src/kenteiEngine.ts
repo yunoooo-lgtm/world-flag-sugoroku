@@ -8,6 +8,7 @@ export interface KenteiRuntimeQuestion {
   grade: KenteiGradeId;
   format: 'choice4' | 'written';
   promptFlagCode?: string;
+  hintFlagCode?: string;
   question: string;
   speechQuestion: string | string[];
   choices?: Array<{
@@ -179,6 +180,7 @@ function toRuntimeFromStatic(sq: StaticKenteiQuestion): KenteiRuntimeQuestion {
     grade: sq.grade,
     format: sq.format,
     promptFlagCode: sq.promptFlagCode,
+    hintFlagCode: sq.hintFlagCode || (!sq.promptFlagCode ? sq.answerFlagCode : undefined),
     question: sq.question,
     speechQuestion: sq.question,
     choices: sq.choices ? shuffle(sq.choices) : undefined,
@@ -271,16 +273,16 @@ function createDynamicChoiceQuestion(country: CountryData, grade: KenteiGradeId,
       speechExplanation: baseExplainSpeech
     };
   } else {
-    // パターンC：特徴＆首都ヒントから国旗＋国名を当てる
+    // パターンC：特徴＆首都ヒントから国名を当てる（国旗は最初は隠し、ヒントボタンで見られる！）
     return {
       id: `dyn_feat_${grade}_${country.code}`,
       grade,
       format: 'choice4',
+      hintFlagCode: country.code,
       question: `しゅとが「${country.capital}」で、「${country.feature}」で しられる くには どれかな？`,
       speechQuestion: `しゅとが ${country.capital} の くには どの こっき かな？`,
       choices: shuffle([country, ...distractors]).map((c) => ({
         label: c.name,
-        flagCode: c.code,
         isCorrect: c.code === country.code
       })),
       answerFlagCode: country.code,
@@ -436,11 +438,11 @@ export function buildKenteiDrillQuestions(drillId: KenteiDrillId, totalCount = 1
         id: `drill_motif_${ent.code}`,
         grade: '2',
         format: 'choice4',
-        question: `【モチーフ特訓】「${ent.badge}（${ent.point.slice(0, 26)}…）」という 特徴を もつ こっきは どれかな？`,
+        hintFlagCode: country.code,
+        question: `【モチーフ特訓】「${ent.badge}（${ent.point.slice(0, 26)}…）」という 特徴を もつ こっきは どこの くにかな？`,
         speechQuestion: 'この デザインと 特徴を もつ こっきは どれかな？',
         choices: shuffle([country, ...distractors]).map((c) => ({
           label: c.name,
-          flagCode: c.code,
           isCorrect: c.code === country.code
         })),
         answerFlagCode: country.code,

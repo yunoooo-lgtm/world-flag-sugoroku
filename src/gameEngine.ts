@@ -2,6 +2,8 @@ import { ALL_COUNTRIES, COUNTRY_BY_CODE } from './countries';
 import {
   AvatarDef,
   BoardTile,
+  ChampCourseId,
+  ChampProgress,
   CountryCollectionProgress,
   CountryData,
   CourseId,
@@ -148,6 +150,8 @@ export class SugorokuEngine {
           sfxEnabled: parsed.sfxEnabled ?? true,
           totalGoalsAllTime: parsed.totalGoalsAllTime || 0,
           kenteiGrades: parsed.kenteiGrades || {},
+          champProgress: parsed.champProgress,
+          champAutoNext: parsed.champAutoNext ?? true,
           writtenStyle: parsed.writtenStyle || 'kana_tiles'
         };
       }
@@ -160,6 +164,7 @@ export class SugorokuEngine {
       sfxEnabled: true,
       totalGoalsAllTime: 0,
       kenteiGrades: {},
+      champAutoNext: true,
       writtenStyle: 'kana_tiles'
     };
   }
@@ -245,15 +250,44 @@ export class SugorokuEngine {
     return isNewPass;
   }
 
+  public getChampProgress(): ChampProgress {
+    return (
+      this.save.champProgress || {
+        bestScore30: 0,
+        bestScore100: 0,
+        bestScore300: 0,
+        perfect30: false,
+        perfect100: false,
+        perfect300: false,
+        bestCombo: 0
+      }
+    );
+  }
+
+  public recordChampResult(courseId: ChampCourseId, score: number, total: number, maxCombo: number): void {
+    const prev = this.getChampProgress();
+    const isPerfect = score >= total && total > 0;
+    this.save.champProgress = {
+      bestScore30: courseId === 'sprint30' ? Math.max(prev.bestScore30, score) : prev.bestScore30,
+      bestScore100: courseId === 'half100' ? Math.max(prev.bestScore100, score) : prev.bestScore100,
+      bestScore300: courseId === 'official300' ? Math.max(prev.bestScore300, score) : prev.bestScore300,
+      perfect30: prev.perfect30 || (courseId === 'sprint30' && isPerfect),
+      perfect100: prev.perfect100 || (courseId === 'half100' && isPerfect),
+      perfect300: prev.perfect300 || (courseId === 'official300' && isPerfect),
+      bestCombo: Math.max(prev.bestCombo, maxCombo)
+    };
+    this.persist();
+  }
+
   /**
-   * 全198か国の図鑑進捗＋国旗検定5級〜1級バッジを別端末へ1タップで移せるURL用コードに書き出す
+   * 全198か国の図鑑進捗＋国旗検定5級〜1級バッジ＋国旗選手権記録を別端末へ1タップで移せるURL用コードに書き出す
    */
   public exportSaveCode(): string {
     const countryBytes = Math.ceil(ALL_COUNTRIES.length / 2);
     const gradesOrder: KenteiGradeId[] = ['5', '4', '3', '2', '1'];
-    const packedLen = 3 + countryBytes + gradesOrder.length;
+    const packedLen = 3 + countryBytes + gradesOrder.length + 6;
     const bytes = new Uint8Array(packedLen);
-    bytes[0] = 2; // format version 2 (198 countries + 5 kentei grades)
+    bytes[0] = 3; // format version 3 (198 countries + 5 kentei grades + championship scores)
     const goals = Math.min(65535, Math.max(0, this.save.totalGoalsAllTime || 0));
     bytes[1] = (goals >> 8) & 0xff;
     bytes[2] = goals & 0xff;
@@ -282,6 +316,17 @@ export class SugorokuEngine {
         (Math.round(best / 2) & 0x3f);
     });
 
+    const cp = this.getChampProgress();
+    const cBase = 3 + countryBytes + gradesOrder.length;
+    bytes[cBase] = Math.min(30, cp.bestScore30);
+    bytes[cBase + 1] = Math.min(100, cp.bestScore100);
+    const s300 = Math.min(300, cp.bestScore300);
+    bytes[cBase + 2] = (s300 >> 8) & 0xff;
+    bytes[cBase + 3] = s300 & 0xff;
+    const cmb = Math.min(300, cp.bestCombo);
+    bytes[cBase + 4] = (cmb >> 8) & 0xff;
+    bytes[cBase + 5] = cmb & 0xff;
+
     let bin = '';
     for (let i = 0; i < bytes.length; i++) {
       bin += String.fromCharCode(bytes[i]);
@@ -300,8 +345,13 @@ export class SugorokuEngine {
       const countryBytes = Math.ceil(ALL_COUNTRIES.length / 2);
       const v1Len = 3 + countryBytes;
       const v2Len = v1Len + 5;
+      const v3Len = v2Len + 6;
       const ver = bin.charCodeAt(0);
-      if ((ver !== 1 || bin.length !== v1Len) && (ver !== 2 || bin.length !== v2Len)) {
+      if (
+        (ver !== 1 || bin.length !== v1Len) &&
+        (ver !== 2 || bin.length !== v2Len) &&
+        (ver !== 3 || bin.length !== v3Len)
+      ) {
         return { ok: false, upgradedCount: 0 };
       }
 
@@ -328,7 +378,7 @@ export class SugorokuEngine {
         }
       }
 
-      if (ver === 2) {
+      if (ver >= 2) {
         if (!this.save.kenteiGrades) this.save.kenteiGrades = {};
         const gradesOrder: KenteiGradeId[] = ['5', '4', '3', '2', '1'];
         gradesOrder.forEach((g, idx) => {
@@ -345,6 +395,24 @@ export class SugorokuEngine {
             bestMockPct: Math.max(prev.bestMockPct, passedMock ? Math.max(80, pct) : 0)
           };
         });
+      }
+
+      if (ver === 3) {
+        const cBase = 3 + countryBytes + 5;
+        const s30 = bin.charCodeAt(cBase);
+        const s100 = bin.charCodeAt(cBase + 1);
+        const s300 = (bin.charCodeAt(cBase + 2) << 8) | bin.charCodeAt(cBase + 3);
+        const cmb = (bin.charCodeAt(cBase + 4) << 8) | bin.charCodeAt(cBase + 5);
+        const prev = this.getChampProgress();
+        this.save.champProgress = {
+          bestScore30: Math.max(prev.bestScore30, s30),
+          bestScore100: Math.max(prev.bestScore100, s100),
+          bestScore300: Math.max(prev.bestScore300, s300),
+          perfect30: prev.perfect30 || s30 >= 30,
+          perfect100: prev.perfect100 || s100 >= 100,
+          perfect300: prev.perfect300 || s300 >= 300,
+          bestCombo: Math.max(prev.bestCombo, cmb)
+        };
       }
 
       this.persist();

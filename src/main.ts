@@ -1,3 +1,9 @@
+import {
+  buildChampionshipQuestions,
+  CHAMP_COURSES,
+  CHAMP_DRILL_CATEGORIES,
+  rebuildChampRevengeQuestions
+} from './champEngine';
 import { ALL_COUNTRIES, COUNTRY_BY_CODE, COURSE_LABELS } from './countries';
 import { AVATARS, SugorokuEngine } from './gameEngine';
 import { LOOKALIKE_GROUPS, MOTIF_CATEGORIES, MotifCategoryId } from './kenteiEncyclopedia';
@@ -12,6 +18,8 @@ import { KidSoundEngine } from './sound';
 import {
   AvatarDef,
   BoardTile,
+  ChampCategoryId,
+  ChampCourseId,
   CountryData,
   CourseId,
   KenteiDrillId,
@@ -51,6 +59,7 @@ type ScreenId =
   | 'screen-setup'
   | 'screen-board'
   | 'screen-kentei-menu'
+  | 'screen-champ-menu'
   | 'screen-kentei-play'
   | 'screen-kentei-result';
 
@@ -59,9 +68,16 @@ type DexViewMode = 'region' | 'motif' | 'lookalike';
 type KenteiExamMode = 'mini10' | 'half30' | 'official';
 
 interface KenteiSessionState {
-  mode: 'grade' | 'drill';
+  mode: 'grade' | 'drill' | 'champ';
   grade?: KenteiGradeId;
   drillId?: KenteiDrillId;
+  champCourseId?: ChampCourseId;
+  champCategory?: ChampCategoryId;
+  isRevenge?: boolean;
+  startedAtMs: number;
+  currentCombo: number;
+  maxCombo: number;
+  champCatStats: Record<string, { total: number; correct: number }>;
   isOfficialMock: boolean;
   allowHints: boolean;
   passRate: number;
@@ -113,16 +129,19 @@ class FlagSugorokuApp {
   private dexPeekAll = false;
   private activeDetailCountry: CountryData | null = null;
 
-  // 国旗検定モード状態
+  // 国旗検定＆国旗選手権モード状態
   private kenteiExamMode: KenteiExamMode = 'mini10';
   private writtenStyle: WrittenAnswerStyle = 'kana_tiles';
+  private champAutoNext = true;
   private kenteiSession: KenteiSessionState | null = null;
   private kenteiTimerId: number | null = null;
+  private autoNextTimeoutId: number | null = null;
 
   constructor() {
     this.sound.voiceEnabled = this.engine.save.voiceEnabled;
     this.sound.sfxEnabled = this.engine.save.sfxEnabled;
     this.writtenStyle = this.engine.save.writtenStyle || 'kana_tiles';
+    this.champAutoNext = this.engine.save.champAutoNext ?? true;
 
     this.checkIncomingSaveHash();
     this.bindHeaderEvents();
@@ -130,12 +149,21 @@ class FlagSugorokuApp {
     this.initSetupScreen();
     this.bindBoardEvents();
     this.initKenteiScreens();
+    this.initChampScreen();
     this.bindModalEvents();
     this.updateDexCounter();
     this.renderHomeBadgeShelf();
   }
 
+  private clearAutoNextTimer(): void {
+    if (this.autoNextTimeoutId !== null) {
+      window.clearTimeout(this.autoNextTimeoutId);
+      this.autoNextTimeoutId = null;
+    }
+  }
+
   private switchScreen(target: ScreenId): void {
+    this.clearAutoNextTimer();
     if (target !== 'screen-kentei-play') {
       this.stopKenteiTimer();
     }
@@ -144,6 +172,7 @@ class FlagSugorokuApp {
       'screen-setup',
       'screen-board',
       'screen-kentei-menu',
+      'screen-champ-menu',
       'screen-kentei-play',
       'screen-kentei-result'
     ];
@@ -158,6 +187,8 @@ class FlagSugorokuApp {
       this.renderHomeBadgeShelf();
     } else if (target === 'screen-kentei-menu') {
       this.renderKenteiMenuCards();
+    } else if (target === 'screen-champ-menu') {
+      this.renderChampMenu();
     }
     this.updateDexCounter();
   }
@@ -240,6 +271,12 @@ class FlagSugorokuApp {
       this.switchScreen('screen-setup');
     });
 
+    document.getElementById('btn-go-champ')!.addEventListener('click', () => {
+      this.sound.unlock();
+      this.sound.playStepHop(4);
+      this.switchScreen('screen-champ-menu');
+    });
+
     document.getElementById('btn-go-kentei')!.addEventListener('click', () => {
       this.sound.unlock();
       this.sound.playStepHop(3);
@@ -256,6 +293,23 @@ class FlagSugorokuApp {
   private renderHomeBadgeShelf(): void {
     const shelf = document.getElementById('home-badge-shelf')!;
     shelf.innerHTML = '';
+
+    const cp = this.engine.getChampProgress();
+    const hasChampRecord = cp.bestScore30 > 0 || cp.bestScore100 > 0 || cp.bestScore300 > 0;
+    const champPill = document.createElement('div');
+    champPill.className = `grade-medal-pill ${hasChampRecord ? 'earned' : ''}`;
+    if (cp.perfect300) {
+      champPill.textContent = '👑 国旗選手権 300/300 満点王者！';
+    } else if (cp.bestScore300 > 0) {
+      champPill.textContent = `🏆 国旗選手権 ${cp.bestScore300} / 300点`;
+    } else if (cp.bestScore100 > 0) {
+      champPill.textContent = `🏆 選手権100問 ${cp.bestScore100} / 100点`;
+    } else if (cp.bestScore30 > 0) {
+      champPill.textContent = `🏆 選手権30問 ${cp.bestScore30} / 30点`;
+    } else {
+      champPill.textContent = '🏆 国旗選手権 300点チャレンジ前';
+    }
+    shelf.appendChild(champPill);
 
     for (const g of KENTEI_GRADES) {
       const prog = this.engine.getKenteiProgress(g.id);
@@ -662,10 +716,35 @@ class FlagSugorokuApp {
       });
     });
 
+    // 検定メニューから国旗選手権ロビーへ移動
+    document.getElementById('btn-kentei-to-champ')!.addEventListener('click', () => {
+      this.sound.unlock();
+      this.sound.playStepHop(4);
+      this.switchScreen('screen-champ-menu');
+    });
+
     // プレイ画面のイベント
     document.getElementById('btn-kentei-quit')!.addEventListener('click', () => {
+      this.clearAutoNextTimer();
       this.sound.stopSpeech();
-      this.switchScreen('screen-kentei-menu');
+      if (this.kenteiSession?.mode === 'champ') {
+        this.switchScreen('screen-champ-menu');
+      } else {
+        this.switchScreen('screen-kentei-menu');
+      }
+    });
+
+    // 国旗選手権プレイ中の「⚡ 自動つぎへ」ワンタッチ切替
+    document.getElementById('btn-champ-toggle-auto')!.addEventListener('click', () => {
+      this.sound.unlock();
+      this.champAutoNext = !this.champAutoNext;
+      this.engine.save.champAutoNext = this.champAutoNext;
+      this.engine.persist();
+      this.syncChampAutoUI();
+      if (!this.champAutoNext && this.kenteiSession?.answeredCurrent) {
+        this.clearAutoNextTimer();
+        document.getElementById('kentei-feedback-box')!.classList.remove('hidden');
+      }
     });
 
     document.getElementById('btn-kentei-speak')!.addEventListener('click', () => {
@@ -748,20 +827,27 @@ class FlagSugorokuApp {
     });
 
     document.getElementById('btn-kentei-next')!.addEventListener('click', () => {
-      if (!this.kenteiSession) return;
-      this.sound.stopSpeech();
-      this.kenteiSession.currentIndex++;
-      if (this.kenteiSession.currentIndex >= this.kenteiSession.questions.length) {
-        this.finishKenteiSession();
-      } else {
-        this.renderCurrentKenteiQuestion();
-      }
+      this.advanceToNextKenteiQuestion();
     });
 
     // 結果画面ボタン
+    document.getElementById('btn-kentei-revenge')!.addEventListener('click', () => {
+      this.sound.unlock();
+      this.startRevengeSession();
+    });
+
     document.getElementById('btn-kentei-retry')!.addEventListener('click', () => {
       if (!this.kenteiSession) return;
-      if (this.kenteiSession.mode === 'grade' && this.kenteiSession.grade) {
+      this.sound.unlock();
+      if (this.kenteiSession.mode === 'champ') {
+        if (this.kenteiSession.champCourseId) {
+          this.startChampCourse(this.kenteiSession.champCourseId);
+        } else if (this.kenteiSession.champCategory && this.kenteiSession.champCategory !== 'all_mix') {
+          this.startChampCategoryDrill(this.kenteiSession.champCategory);
+        } else {
+          this.startChampCourse('sprint30');
+        }
+      } else if (this.kenteiSession.mode === 'grade' && this.kenteiSession.grade) {
         this.startKenteiGrade(this.kenteiSession.grade);
       } else if (this.kenteiSession.drillId) {
         this.startKenteiDrill(this.kenteiSession.drillId);
@@ -769,7 +855,11 @@ class FlagSugorokuApp {
     });
 
     document.getElementById('btn-kentei-back-menu')!.addEventListener('click', () => {
-      this.switchScreen('screen-kentei-menu');
+      if (this.kenteiSession?.mode === 'champ') {
+        this.switchScreen('screen-champ-menu');
+      } else {
+        this.switchScreen('screen-kentei-menu');
+      }
     });
 
     document.getElementById('btn-kentei-open-dex')!.addEventListener('click', () => {
@@ -893,6 +983,262 @@ class FlagSugorokuApp {
     }, 1000);
   }
 
+  private advanceToNextKenteiQuestion(): void {
+    this.clearAutoNextTimer();
+    if (!this.kenteiSession) return;
+    this.sound.stopSpeech();
+    this.kenteiSession.currentIndex++;
+    if (this.kenteiSession.currentIndex >= this.kenteiSession.questions.length) {
+      this.finishKenteiSession();
+    } else {
+      this.renderCurrentKenteiQuestion();
+    }
+  }
+
+  private initChampScreen(): void {
+    const tempoBtns = document.querySelectorAll<HTMLButtonElement>('#champ-tempo-group .kpill-btn');
+    tempoBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.sound.unlock();
+        this.champAutoNext = btn.dataset.cauto !== 'off';
+        this.engine.save.champAutoNext = this.champAutoNext;
+        this.engine.persist();
+        this.syncChampAutoUI();
+      });
+    });
+    this.syncChampAutoUI();
+    this.renderChampMenu();
+  }
+
+  private syncChampAutoUI(): void {
+    const tempoBtns = document.querySelectorAll<HTMLButtonElement>('#champ-tempo-group .kpill-btn');
+    tempoBtns.forEach((b) => {
+      const wantOn = b.dataset.cauto !== 'off';
+      b.classList.toggle('active', wantOn === this.champAutoNext);
+    });
+
+    const playToggle = document.getElementById('btn-champ-toggle-auto');
+    if (playToggle) {
+      playToggle.textContent = this.champAutoNext ? '⚡ 自動つぎへ：ON' : '📖 1問ずつ解説';
+      playToggle.classList.toggle('is-on', this.champAutoNext);
+    }
+  }
+
+  private renderChampMenu(): void {
+    this.syncChampAutoUI();
+    const cp = this.engine.getChampProgress();
+    const shelf = document.getElementById('champ-record-shelf')!;
+    shelf.innerHTML = '';
+
+    const records: Array<{ label: string; perfect: boolean }> = [
+      {
+        label: cp.perfect30
+          ? '👑 30問：30 / 30 満点達成！'
+          : `⚡ 30問ベスト：${cp.bestScore30} / 30 点`,
+        perfect: cp.perfect30
+      },
+      {
+        label: cp.perfect100
+          ? '👑 100問：100 / 100 満点達成！'
+          : `🔥 100問ベスト：${cp.bestScore100} / 100 点`,
+        perfect: cp.perfect100
+      },
+      {
+        label: cp.perfect300
+          ? '👑 公式300問：300 / 300 満点王者！！'
+          : `🏆 公式300問ベスト：${cp.bestScore300} / 300 点`,
+        perfect: cp.perfect300
+      },
+      {
+        label: `🔥 最高れんぞく正解：${cp.bestCombo} 問`,
+        perfect: cp.bestCombo >= 100
+      }
+    ];
+
+    for (const r of records) {
+      const pill = document.createElement('div');
+      pill.className = `champ-record-pill ${r.perfect ? 'perfect' : ''}`;
+      pill.textContent = r.label;
+      shelf.appendChild(pill);
+    }
+
+    const courseHost = document.getElementById('champ-course-list')!;
+    courseHost.innerHTML = '';
+    for (const c of CHAMP_COURSES) {
+      const best =
+        c.id === 'sprint30'
+          ? cp.bestScore30
+          : c.id === 'half100'
+            ? cp.bestScore100
+            : cp.bestScore300;
+      const isPerfect =
+        c.id === 'sprint30'
+          ? cp.perfect30
+          : c.id === 'half100'
+            ? cp.perfect100
+            : cp.perfect300;
+      const statusText = isPerfect
+        ? `👑 満点達成！ (${best}/${c.questionCount})`
+        : best > 0
+          ? `ベスト ${best} / ${c.questionCount}点`
+          : `${c.questionCount}点満点`;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'kentei-grade-btn';
+      btn.style.borderColor = isPerfect ? '#fab005' : '#ffd8a8';
+      btn.innerHTML = `
+        <div>
+          <div class="kg-head">
+            <span class="kg-title">${c.icon} ${c.title}</span>
+            <span class="kg-status ${isPerfect ? 'passed' : ''}">${statusText}</span>
+          </div>
+          <div class="kg-sub" style="margin-top:6px">${c.subtitle}</div>
+        </div>
+        <div class="kg-start-pill" style="background:${c.themeColor}">
+          🏆 ${c.questionCount}点満点を めざしてスタート ▶
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        this.sound.unlock();
+        this.startChampCourse(c.id);
+      });
+      courseHost.appendChild(btn);
+    }
+
+    const catHost = document.getElementById('champ-category-list')!;
+    catHost.innerHTML = '';
+    for (const cat of CHAMP_DRILL_CATEGORIES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'course-btn';
+      btn.style.background = 'linear-gradient(135deg, #fffdf5 0%, #fff3bf 100%)';
+      btn.style.borderColor = '#ffd43b';
+      btn.innerHTML = `
+        <span class="course-icon">${cat.icon}</span>
+        <div>
+          <div class="course-title">${cat.title}</div>
+          <div class="course-sub">${cat.subtitle}</div>
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        this.sound.unlock();
+        this.startChampCategoryDrill(cat.id);
+      });
+      catHost.appendChild(btn);
+    }
+  }
+
+  private startChampCourse(courseId: ChampCourseId): void {
+    const meta = CHAMP_COURSES.find((c) => c.id === courseId)!;
+    const questions = buildChampionshipQuestions(meta.questionCount, 'all_mix');
+
+    this.kenteiSession = {
+      mode: 'champ',
+      champCourseId: courseId,
+      champCategory: 'all_mix',
+      isRevenge: false,
+      startedAtMs: Date.now(),
+      currentCombo: 0,
+      maxCombo: 0,
+      champCatStats: {},
+      isOfficialMock: courseId === 'official300',
+      allowHints: false,
+      passRate: 1.0, // 選手権は満点（100%）をパーフェクト基準として目指す！
+      remainingSec: meta.timeLimitSec,
+      timedOut: false,
+      titleLabel: `${meta.icon} ${meta.title}`,
+      questions,
+      currentIndex: 0,
+      correctCount: 0,
+      choiceTotal: 0,
+      choiceCorrect: 0,
+      writtenTotal: 0,
+      writtenCorrect: 0,
+      missed: [],
+      answeredCurrent: false,
+      pickedTileIds: []
+    };
+
+    this.switchScreen('screen-kentei-play');
+    this.startKenteiTimerIfNeeded();
+    this.renderCurrentKenteiQuestion();
+  }
+
+  private startChampCategoryDrill(categoryId: Exclude<ChampCategoryId, 'all_mix'>): void {
+    const meta = CHAMP_DRILL_CATEGORIES.find((c) => c.id === categoryId)!;
+    const questions = buildChampionshipQuestions(meta.questionCount, categoryId);
+
+    this.kenteiSession = {
+      mode: 'champ',
+      champCategory: categoryId,
+      isRevenge: false,
+      startedAtMs: Date.now(),
+      currentCombo: 0,
+      maxCombo: 0,
+      champCatStats: {},
+      isOfficialMock: false,
+      allowHints: false,
+      passRate: 1.0,
+      remainingSec: null,
+      timedOut: false,
+      titleLabel: `${meta.icon} ${meta.title}`,
+      questions,
+      currentIndex: 0,
+      correctCount: 0,
+      choiceTotal: 0,
+      choiceCorrect: 0,
+      writtenTotal: 0,
+      writtenCorrect: 0,
+      missed: [],
+      answeredCurrent: false,
+      pickedTileIds: []
+    };
+
+    this.switchScreen('screen-kentei-play');
+    this.startKenteiTimerIfNeeded();
+    this.renderCurrentKenteiQuestion();
+  }
+
+  private startRevengeSession(): void {
+    const prev = this.kenteiSession;
+    if (!prev || prev.missed.length === 0) return;
+
+    const revengeQuestions = rebuildChampRevengeQuestions(prev.missed);
+    this.kenteiSession = {
+      mode: prev.mode,
+      grade: prev.grade,
+      drillId: prev.drillId,
+      champCourseId: prev.champCourseId,
+      champCategory: prev.champCategory,
+      isRevenge: true,
+      startedAtMs: Date.now(),
+      currentCombo: 0,
+      maxCombo: 0,
+      champCatStats: {},
+      isOfficialMock: false,
+      allowHints: prev.mode !== 'champ',
+      passRate: 1.0,
+      remainingSec: null,
+      timedOut: false,
+      titleLabel: `🔥 リベンジ特訓（${revengeQuestions.length}問）`,
+      questions: revengeQuestions,
+      currentIndex: 0,
+      correctCount: 0,
+      choiceTotal: 0,
+      choiceCorrect: 0,
+      writtenTotal: 0,
+      writtenCorrect: 0,
+      missed: [],
+      answeredCurrent: false,
+      pickedTileIds: []
+    };
+
+    this.switchScreen('screen-kentei-play');
+    this.startKenteiTimerIfNeeded();
+    this.renderCurrentKenteiQuestion();
+  }
+
   private startKenteiGrade(grade: KenteiGradeId): void {
     const meta = KENTEI_GRADES.find((g) => g.id === grade)!;
     const isOfficial = this.kenteiExamMode === 'official';
@@ -911,6 +1257,10 @@ class FlagSugorokuApp {
     this.kenteiSession = {
       mode: 'grade',
       grade,
+      startedAtMs: Date.now(),
+      currentCombo: 0,
+      maxCombo: 0,
+      champCatStats: {},
       isOfficialMock: isOfficial,
       allowHints: !isOfficial,
       passRate: meta.passRate,
@@ -941,6 +1291,10 @@ class FlagSugorokuApp {
     this.kenteiSession = {
       mode: 'drill',
       drillId,
+      startedAtMs: Date.now(),
+      currentCombo: 0,
+      maxCombo: 0,
+      champCatStats: {},
       isOfficialMock: false,
       allowHints: true,
       passRate: 0.8,
@@ -969,7 +1323,23 @@ class FlagSugorokuApp {
     return this.kenteiSession.questions[this.kenteiSession.currentIndex] || null;
   }
 
+  private syncComboPill(): void {
+    const comboEl = document.getElementById('kentei-combo-pill')!;
+    const sess = this.kenteiSession;
+    if (!sess || (sess.mode !== 'champ' && sess.currentCombo < 3)) {
+      comboEl.classList.add('hidden');
+      return;
+    }
+    if (sess.currentCombo >= 2) {
+      comboEl.textContent = `🔥 ${sess.currentCombo} れんぞく！`;
+      comboEl.classList.remove('hidden');
+    } else {
+      comboEl.classList.add('hidden');
+    }
+  }
+
   private renderCurrentKenteiQuestion(): void {
+    this.clearAutoNextTimer();
     const sess = this.kenteiSession;
     const q = this.getCurrentKenteiQuestion();
     if (!sess || !q) return;
@@ -982,11 +1352,30 @@ class FlagSugorokuApp {
       `だい ${sess.currentIndex + 1} / ${sess.questions.length} もん`;
     const pct = Math.round(((sess.currentIndex + 1) / sess.questions.length) * 100);
     (document.getElementById('kentei-progress-fill') as HTMLElement).style.width = `${pct}%`;
-    document.getElementById('kentei-score-pill')!.textContent = `⭕ ${sess.correctCount} てん`;
+    document.getElementById('kentei-score-pill')!.textContent =
+      sess.mode === 'champ'
+        ? `🏆 ${sess.correctCount} / ${sess.questions.length} てん`
+        : `⭕ ${sess.correctCount} てん`;
+    this.syncComboPill();
+
+    const autoBtn = document.getElementById('btn-champ-toggle-auto')!;
+    autoBtn.classList.toggle('hidden', sess.mode !== 'champ');
+    this.syncChampAutoUI();
 
     const formatTag = document.getElementById('kq-format-tag')!;
     const styleSwitchBtn = document.getElementById('btn-kq-switch-style')!;
-    if (q.format === 'choice4') {
+    if (sess.mode === 'champ') {
+      const catLabelMap: Record<string, string> = {
+        flag_to_name: '🏳️ 国旗 → 国名',
+        name_to_flag: '🗺️ 国名 → 国旗',
+        motif_to_name: q.zoomSpec ? '🔍 部分モチーフ拡大 → 国名' : '🎨 モチーフ特徴 → 国名',
+        origin_knowledge: '📜 国旗の由来・デザイン知識'
+      };
+      const catText = (q.champCategory && catLabelMap[q.champCategory]) || '4たく もんだい';
+      formatTag.textContent = `🏆 ${catText}`;
+      formatTag.classList.remove('written-tag');
+      styleSwitchBtn.classList.add('hidden');
+    } else if (q.format === 'choice4') {
       formatTag.textContent = `📝 4たく もんだい（${q.grade}きゅうレベル）`;
       formatTag.classList.remove('written-tag');
       styleSwitchBtn.classList.add('hidden');
@@ -997,23 +1386,42 @@ class FlagSugorokuApp {
     }
 
     const flagWrap = document.getElementById('kentei-flag-wrap')!;
+    const flagFrame = document.getElementById('kentei-flag-frame')!;
+    const zoomBadge = document.getElementById('kentei-zoom-badge')!;
     const flagImg = document.getElementById('kentei-flag-img') as HTMLImageElement;
     const hintBtn = document.getElementById('btn-kentei-hint')!;
     flagWrap.classList.remove('hint-pop');
 
-    if (q.promptFlagCode) {
-      // 「この国旗はどこの国？」形式は最初から国旗を表示
+    // 画像切り替え時に前問題のズーム解除トランジションが走ってネタバレしないよう一時無効化
+    flagImg.style.transition = 'none';
+    if (q.zoomSpec && q.promptFlagCode) {
       flagWrap.classList.remove('hidden');
+      zoomBadge.classList.remove('hidden');
+      flagFrame.classList.add('motif-zoom-active');
+      flagFrame.style.setProperty('--zoom-x', `${q.zoomSpec.xPct}%`);
+      flagFrame.style.setProperty('--zoom-y', `${q.zoomSpec.yPct}%`);
+      flagFrame.style.setProperty('--zoom-scale', String(q.zoomSpec.scale));
       flagImg.src = `./flags/${q.promptFlagCode}.svg`;
       hintBtn.classList.add('hidden');
-    } else if (q.hintFlagCode && sess.allowHints) {
-      // 練習モードの特徴・モチーフ問題は最初は国旗を伏せ、「💡 ヒント：こっきを みる！」で表示（公式本番モードではヒント封印！）
-      flagWrap.classList.add('hidden');
-      hintBtn.classList.remove('hidden');
     } else {
-      flagWrap.classList.add('hidden');
-      hintBtn.classList.add('hidden');
+      zoomBadge.classList.add('hidden');
+      flagFrame.classList.remove('motif-zoom-active');
+      if (q.promptFlagCode) {
+        // 「この国旗はどこの国？」形式は最初から国旗を表示
+        flagWrap.classList.remove('hidden');
+        flagImg.src = `./flags/${q.promptFlagCode}.svg`;
+        hintBtn.classList.add('hidden');
+      } else if (q.hintFlagCode && sess.allowHints) {
+        // 練習モードの特徴・モチーフ問題は最初は国旗を伏せ、「💡 ヒント：こっきを みる！」で表示（公式本番・選手権モードではヒント封印！）
+        flagWrap.classList.add('hidden');
+        hintBtn.classList.remove('hidden');
+      } else {
+        flagWrap.classList.add('hidden');
+        hintBtn.classList.add('hidden');
+      }
     }
+    void flagImg.offsetWidth;
+    flagImg.style.transition = '';
 
     document.getElementById('kentei-question-text')!.textContent = q.question;
     document.getElementById('kentei-feedback-box')!.classList.add('hidden');
@@ -1023,6 +1431,9 @@ class FlagSugorokuApp {
     const oralBox = document.getElementById('kentei-oral-box')!;
 
     choicesBox.innerHTML = '';
+    const hasFlagChoices = Boolean(q.choices?.some((ch) => Boolean(ch.flagCode)));
+    choicesBox.classList.toggle('flag-pick-grid', hasFlagChoices);
+
     if (q.format === 'choice4' && q.choices) {
       choicesBox.classList.remove('hidden');
       kanaBox.classList.add('hidden');
@@ -1038,7 +1449,7 @@ class FlagSugorokuApp {
         btn.innerHTML = `
           <span class="choice-num">${idx + 1}</span>
           ${flagHtml}
-          <div>${ch.label}</div>
+          <div class="choice-label-text">${ch.label}</div>
         `;
         btn.addEventListener('click', () => {
           if (sess.answeredCurrent) return;
@@ -1162,14 +1573,37 @@ class FlagSugorokuApp {
     const allBtns = document.querySelectorAll<HTMLButtonElement>('#kentei-choices-box .choice-btn');
     allBtns.forEach((b, idx) => {
       b.disabled = true;
-      if (q.choices![idx].isCorrect) {
+      const choiceItem = q.choices![idx];
+      if (choiceItem.isCorrect) {
         b.classList.add('correct');
+        if (choiceItem.flagCode) {
+          const cName = COUNTRY_BY_CODE[choiceItem.flagCode]?.name;
+          const lblEl = b.querySelector('.choice-label-text');
+          if (lblEl && cName) lblEl.textContent = `⭕ ${cName}`;
+        }
       } else if (b === clickedBtn) {
         b.classList.add('wrong');
+        if (choiceItem.flagCode) {
+          const cName = COUNTRY_BY_CODE[choiceItem.flagCode]?.name;
+          const lblEl = b.querySelector('.choice-label-text');
+          if (lblEl && cName) lblEl.textContent = `× ${cName}`;
+        }
       }
     });
 
     this.submitKenteiAnswer(isCorrect);
+  }
+
+  private resolveChoiceRightLabel(q: KenteiRuntimeQuestion): string {
+    if (q.format === 'written') {
+      return q.writtenDisplayAnswer || q.writtenAnswer || '';
+    }
+    const rightChoice = q.choices?.find((c) => c.isCorrect);
+    if (!rightChoice) return '';
+    if (rightChoice.flagCode) {
+      return `${COUNTRY_BY_CODE[rightChoice.flagCode]?.name || q.answerFlagCode} の こっき`;
+    }
+    return rightChoice.label;
   }
 
   private submitKenteiAnswer(isCorrect: boolean, userWrittenText?: string): void {
@@ -1186,6 +1620,20 @@ class FlagSugorokuApp {
       if (isCorrect) sess.writtenCorrect++;
     }
 
+    if (q.champCategory) {
+      const st = sess.champCatStats[q.champCategory] || { total: 0, correct: 0 };
+      st.total++;
+      if (isCorrect) st.correct++;
+      sess.champCatStats[q.champCategory] = st;
+    }
+
+    if (isCorrect) {
+      sess.currentCombo++;
+      sess.maxCombo = Math.max(sess.maxCombo, sess.currentCombo);
+    } else {
+      sess.currentCombo = 0;
+    }
+
     // 記述エリアをロック／整理
     document.getElementById('btn-kq-switch-style')!.classList.add('hidden');
     if (q.format === 'written') {
@@ -1195,8 +1643,11 @@ class FlagSugorokuApp {
       }
     }
 
-    // 回答後はヒントボタンを閉じ、対象国の国旗を大きく見せる
+    // 回答後はヒントボタン・部分ズームを解除し、対象国の国旗全体を大きく見せる
+    const hadZoom = Boolean(q.zoomSpec);
     document.getElementById('btn-kentei-hint')!.classList.add('hidden');
+    document.getElementById('kentei-zoom-badge')!.classList.add('hidden');
+    document.getElementById('kentei-flag-frame')!.classList.remove('motif-zoom-active');
     const flagWrap = document.getElementById('kentei-flag-wrap')!;
     const flagImg = document.getElementById('kentei-flag-img') as HTMLImageElement;
     flagWrap.classList.remove('hidden');
@@ -1205,21 +1656,26 @@ class FlagSugorokuApp {
     const ansCountry = COUNTRY_BY_CODE[q.answerFlagCode];
     const headline = document.getElementById('kentei-feedback-headline')!;
     const detail = document.getElementById('kentei-feedback-detail')!;
+    const isFastAuto = sess.mode === 'champ' && this.champAutoNext;
 
     if (isCorrect) {
       sess.correctCount++;
       this.sound.playCorrect();
       if (ansCountry) {
-        // 検定で正解した国も図鑑オープン＆特徴スター付与で図鑑が連動して育つ！
+        // 検定・選手権で正解した国も図鑑オープン＆特徴スター付与で図鑑が連動して育つ！
         this.engine.markCountryVisited(ansCountry.code, false, true);
         this.updateDexCounter();
       }
       headline.textContent = '⭕ だいせいかい！！ さすが こっきはかせ！';
       headline.style.color = '#2b8a3e';
-      const expParts = Array.isArray(q.speechExplanation)
-        ? q.speechExplanation
-        : [q.speechExplanation];
-      this.sound.speak(['だいせいかい！', ...expParts]);
+      if (!isFastAuto) {
+        const expParts = Array.isArray(q.speechExplanation)
+          ? q.speechExplanation
+          : [q.speechExplanation];
+        this.sound.speak(['だいせいかい！', ...expParts]);
+      } else {
+        this.sound.stopSpeech();
+      }
     } else {
       sess.missed.push(q);
       this.sound.playGentleTry();
@@ -1227,20 +1683,25 @@ class FlagSugorokuApp {
         this.engine.markCountryVisited(ansCountry.code, false, false);
         this.updateDexCounter();
       }
-      const rightLabel =
-        q.format === 'written'
-          ? q.writtenDisplayAnswer || q.writtenAnswer || ''
-          : q.choices?.find((c) => c.isCorrect)?.label || '';
+      const rightLabel = this.resolveChoiceRightLabel(q);
       const yourNote = userWrittenText ? `（つくった もじ：${userWrittenText}）` : '';
       headline.textContent = `💡 おしい！ せいかいは「${rightLabel}」だよ！ ${yourNote}`;
       headline.style.color = '#e67700';
-      const expParts = Array.isArray(q.speechExplanation)
-        ? q.speechExplanation
-        : [q.speechExplanation];
-      this.sound.speak(['おしい！ こたえを おしえるね！', ...expParts]);
+      if (!isFastAuto) {
+        const expParts = Array.isArray(q.speechExplanation)
+          ? q.speechExplanation
+          : [q.speechExplanation];
+        this.sound.speak(['おしい！ こたえを おしえるね！', ...expParts]);
+      } else {
+        this.sound.stopSpeech();
+      }
     }
 
-    document.getElementById('kentei-score-pill')!.textContent = `⭕ ${sess.correctCount} てん`;
+    document.getElementById('kentei-score-pill')!.textContent =
+      sess.mode === 'champ'
+        ? `🏆 ${sess.correctCount} / ${sess.questions.length} てん`
+        : `⭕ ${sess.correctCount} てん`;
+    this.syncComboPill();
 
     detail.innerHTML = `
       <div class="fact-highlight">
@@ -1249,53 +1710,118 @@ class FlagSugorokuApp {
       </div>
       ${ansCountry ? renderMiniWorldMapHtml(ansCountry) : ''}
     `;
-    document.getElementById('kentei-feedback-box')!.classList.remove('hidden');
+
+    if (isFastAuto) {
+      // スピード進行モード中は画面レイアウトを揺らさず、ズームアウト確認後に自動で次の問題へジャンプ
+      const delayMs = isCorrect ? (hadZoom ? 660 : 390) : 1200;
+      this.autoNextTimeoutId = window.setTimeout(() => {
+        this.advanceToNextKenteiQuestion();
+      }, delayMs);
+    } else {
+      document.getElementById('kentei-feedback-box')!.classList.remove('hidden');
+    }
   }
 
   private finishKenteiSession(): void {
+    this.clearAutoNextTimer();
     this.stopKenteiTimer();
     const sess = this.kenteiSession;
     if (!sess) return;
 
     const total = sess.questions.length;
+    const elapsedSec = Math.max(1, Math.round((Date.now() - sess.startedAtMs) / 1000));
+    const elMin = Math.floor(elapsedSec / 60);
+    const elRemSec = elapsedSec % 60;
+    const elapsedLabel = elMin > 0 ? `${elMin}ぷん ${elRemSec}びょう` : `${elRemSec}びょう`;
+
+    const isPerfect = sess.correctCount === total;
     const passPctThreshold = Math.round(sess.passRate * 100);
     const passNeeded = Math.ceil(total * sess.passRate);
     const pct = Math.round((sess.correctCount / total) * 100);
-    const passed = sess.correctCount >= passNeeded;
+    const passed = sess.mode === 'champ' ? pct >= 80 : sess.correctCount >= passNeeded;
 
-    if (sess.mode === 'grade' && sess.grade) {
+    if (sess.mode === 'grade' && sess.grade && !sess.isRevenge) {
       this.engine.recordKenteiResult(sess.grade, sess.isOfficialMock, pct, passPctThreshold);
+    } else if (sess.mode === 'champ' && sess.champCourseId && !sess.isRevenge) {
+      this.engine.recordChampResult(sess.champCourseId, sess.correctCount, total, sess.maxCombo);
     }
 
     const cert = document.getElementById('kentei-cert-card')!;
-    cert.classList.toggle('passed', passed);
+    cert.classList.toggle('passed', passed || isPerfect);
+    cert.classList.toggle('perfect-gold', isPerfect);
 
-    const breakdownParts: string[] = [];
-    if (sess.choiceTotal > 0) {
-      breakdownParts.push(`4たく：${sess.choiceCorrect} / ${sess.choiceTotal} もん`);
-    }
-    if (sess.writtenTotal > 0) {
-      breakdownParts.push(`きじゅつ：${sess.writtenCorrect} / ${sess.writtenTotal} もん`);
-    }
-    if (sess.timedOut) {
-      breakdownParts.push('⏰ 40分タイムアップ');
+    if (sess.mode === 'champ') {
+      const catNames: Array<[string, string]> = [
+        ['flag_to_name', '🏳️ 国旗→国名'],
+        ['name_to_flag', '🗺️ 国名→国旗'],
+        ['motif_to_name', '🔍 部分モチーフ'],
+        ['origin_knowledge', '📜 由来・知識']
+      ];
+      const catSummary = catNames
+        .filter(([k]) => sess.champCatStats[k]?.total > 0)
+        .map(([k, lbl]) => `${lbl} ${sess.champCatStats[k].correct}/${sess.champCatStats[k].total}`)
+        .join(' ・ ');
+
+      cert.innerHTML = `
+        <div class="cert-headline">
+          ${
+            isPerfect
+              ? `👑 パーフェクト満点達成！！ おめでとう！！ 👑`
+              : sess.timedOut
+                ? `⏰ タイムアップ！（満点まで あと ${total - sess.correctCount} てん！）`
+                : pct >= 90
+                  ? `🌟 すばらしい高得点！（満点まで あと ${total - sess.correctCount} てん！）`
+                  : `🏆 ナイスチャレンジ！（満点まで あと ${total - sess.correctCount} てん！）`
+          }
+        </div>
+        <div class="cert-score-big">${sess.correctCount} / ${total} てん（${pct}%）</div>
+        <div class="cert-breakdown">
+          ⏱️ クリアタイム：${elapsedLabel} ／ 🔥 最大れんぞく正解：${sess.maxCombo} 問
+        </div>
+        ${catSummary ? `<div class="cert-breakdown" style="margin-top:4px">${catSummary}</div>` : ''}
+      `;
+    } else {
+      const breakdownParts: string[] = [];
+      if (sess.choiceTotal > 0) {
+        breakdownParts.push(`4たく：${sess.choiceCorrect} / ${sess.choiceTotal} もん`);
+      }
+      if (sess.writtenTotal > 0) {
+        breakdownParts.push(`きじゅつ：${sess.writtenCorrect} / ${sess.writtenTotal} もん`);
+      }
+      if (sess.timedOut) {
+        breakdownParts.push('⏰ 40分タイムアップ');
+      }
+
+      cert.innerHTML = `
+        <div class="cert-headline">
+          ${
+            isPerfect
+              ? `👑 ${sess.titleLabel} パーフェクト満点合格！！ 🏆`
+              : passed
+                ? `🎉 ${sess.titleLabel} ごうかく！！ ${sess.isOfficialMock ? '🏆' : '🏅'}`
+                : sess.timedOut
+                  ? `⏰ 40ぷん しゅうりょう！（あと ${Math.max(1, passNeeded - sess.correctCount)} もんで ごうかく！）`
+                  : `👏 ナイスチャレンジ！（あと ${Math.max(1, passNeeded - sess.correctCount)} もんで ごうかく！）`
+          }
+        </div>
+        <div class="cert-score-big">${sess.correctCount} / ${total} てん（${pct}%）</div>
+        <div class="cert-breakdown">
+          公式ごうかくライン：${passPctThreshold}%（${passNeeded}てん以上） ${breakdownParts.length > 0 ? `／ 内訳 ${breakdownParts.join(' ・ ')}` : ''}
+        </div>
+      `;
     }
 
-    cert.innerHTML = `
-      <div class="cert-headline">
-        ${
-          passed
-            ? `🎉 ${sess.titleLabel} ごうかく！！ ${sess.isOfficialMock ? '🏆' : '🏅'}`
-            : sess.timedOut
-              ? `⏰ 40ぷん しゅうりょう！（あと ${Math.max(1, passNeeded - sess.correctCount)} もんで ごうかく！）`
-              : `👏 ナイスチャレンジ！（あと ${Math.max(1, passNeeded - sess.correctCount)} もんで ごうかく！）`
-        }
-      </div>
-      <div class="cert-score-big">${sess.correctCount} / ${total} てん（${pct}%）</div>
-      <div class="cert-breakdown">
-        公式ごうかくライン：${passPctThreshold}%（${passNeeded}てん以上） ${breakdownParts.length > 0 ? `／ 内訳 ${breakdownParts.join(' ・ ')}` : ''}
-      </div>
-    `;
+    const revengeBtn = document.getElementById('btn-kentei-revenge')!;
+    if (sess.missed.length > 0) {
+      revengeBtn.textContent = `🔥 まちがえた ${sess.missed.length}もん だけ リベンジ特訓！`;
+      revengeBtn.classList.remove('hidden');
+    } else {
+      revengeBtn.classList.add('hidden');
+    }
+
+    const backMenuBtn = document.getElementById('btn-kentei-back-menu')!;
+    backMenuBtn.textContent =
+      sess.mode === 'champ' ? '🏆 国旗選手権メニューへ もどる' : '🏅 ほかの きゅう・ドリルを えらぶ';
 
     const revSec = document.getElementById('kentei-review-section')!;
     const revList = document.getElementById('kentei-review-list')!;
@@ -1306,10 +1832,7 @@ class FlagSugorokuApp {
     } else {
       revSec.classList.remove('hidden');
       for (const mq of sess.missed) {
-        const rightLabel =
-          mq.format === 'written'
-            ? mq.writtenDisplayAnswer || mq.writtenAnswer || ''
-            : mq.choices?.find((c) => c.isCorrect)?.label || '';
+        const rightLabel = this.resolveChoiceRightLabel(mq);
 
         const row = document.createElement('div');
         row.className = 'review-row';
@@ -1326,7 +1849,7 @@ class FlagSugorokuApp {
     }
 
     this.switchScreen('screen-kentei-result');
-    if (passed) {
+    if (isPerfect || passed) {
       this.sound.playGoalFanfare();
       this.sound.speak('ゴール たっせい おめでとう！ ずかんが たくさん ふえたよ！ とっても よく がんばったね！');
     } else {

@@ -3,12 +3,20 @@ import { LOOKALIKE_GROUPS, MOTIF_CATEGORIES } from './kenteiEncyclopedia';
 import { STATIC_KENTEI_QUESTIONS, StaticKenteiQuestion } from './kenteiQuestions';
 import { CountryData, KenteiDrillId, KenteiGradeId } from './types';
 
+export interface MotifZoomView {
+  xPct: number;
+  yPct: number;
+  scale: number;
+}
+
 export interface KenteiRuntimeQuestion {
   id: string;
   grade: KenteiGradeId;
   format: 'choice4' | 'written';
+  champCategory?: 'flag_to_name' | 'name_to_flag' | 'motif_to_name' | 'origin_knowledge';
   promptFlagCode?: string;
   hintFlagCode?: string;
+  zoomSpec?: MotifZoomView;
   question: string;
   speechQuestion: string | string[];
   choices?: Array<{
@@ -240,7 +248,7 @@ function getCountryPoolForGrade(grade: KenteiGradeId): CountryData[] {
   return ALL_COUNTRIES.filter((c) => !TIER_5_CODES.has(c.code));
 }
 
-function pickPlausibleDistractors(target: CountryData, count: number): CountryData[] {
+export function pickPlausibleDistractors(target: CountryData, count: number): CountryData[] {
   // まずそっくり国旗グループに属していれば最優先でダミーに入れる（検定らしい良問になる！）
   const lookGroup = LOOKALIKE_GROUPS.find((g) => g.items.some((it) => it.code === target.code));
   const lookCodes = lookGroup

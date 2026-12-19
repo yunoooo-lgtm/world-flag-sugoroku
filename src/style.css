@@ -1376,11 +1376,11 @@ button {
 
 .home-mode-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
 }
 
-@media (max-width: 940px) {
+@media (max-width: 780px) {
   .home-mode-grid {
     grid-template-columns: 1fr;
   }
@@ -1417,6 +1417,18 @@ button {
   background: linear-gradient(160deg, #ffffff 0%, #fff4e6 100%);
   border-color: #ffa94d;
   box-shadow: 0 6px 0 #ff922b;
+}
+
+.home-mode-card.champ-theme {
+  background: linear-gradient(160deg, #fffdf2 0%, #ffe8cc 55%, #ffd8a8 100%);
+  border-color: #f59f00;
+  box-shadow: 0 6px 0 #e67700;
+}
+
+.hm-tag.champ-tag {
+  background: #fff0f6;
+  border-color: #fa5252;
+  color: #c92a2a;
 }
 
 .home-mode-card.dex-theme {
@@ -1461,10 +1473,72 @@ button {
   line-height: 1.5;
 }
 
-/* ===== ⑦ こっきけんてい：ロビー・級選択画面 ===== */
+/* ===== ⑦ こっきけんてい：ロビー・級選択画面 ＆ 国旗選手権ロビー ===== */
 .kentei-hero {
   border-color: #ffc078;
   background: linear-gradient(135deg, #fff9db 0%, #ffffff 100%);
+}
+
+.champ-hero {
+  border-color: #fab005;
+  background: linear-gradient(135deg, #fff9db 0%, #fff0f6 55%, #ffffff 100%);
+}
+
+.champ-promo-banner {
+  width: 100%;
+  border-radius: 18px;
+  border: 3px solid #f59f00;
+  background: linear-gradient(90deg, #fff9db 0%, #ffe8cc 100%);
+  padding: 12px 18px;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #5c3c00;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 4px 0 #f08c00;
+  transition: transform 0.1s;
+}
+
+.champ-promo-banner:hover {
+  transform: translateY(-2px);
+}
+
+.champ-promo-arrow {
+  background: #e03131;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 900;
+  padding: 6px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.champ-record-shelf {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.champ-record-pill {
+  background: #ffffff;
+  border: 2px solid #ffd43b;
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #5c3c00;
+  box-shadow: 0 2px 0 #fcc419;
+}
+
+.champ-record-pill.perfect {
+  background: linear-gradient(135deg, #fff3bf 0%, #ffd43b 100%);
+  border-color: #e67700;
+  color: #9c3600;
+  box-shadow: 0 3px 0 #e67700;
 }
 
 .kentei-settings-row {
@@ -1653,6 +1727,73 @@ button {
   border-radius: 999px;
 }
 
+.ks-combo-pill {
+  background: linear-gradient(135deg, #fff4e6 0%, #ffe3e3 100%);
+  border: 2px solid #ff922b;
+  color: #d9480f;
+  font-size: 14px;
+  font-weight: 900;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.kq-top-right-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.champ-auto-toggle {
+  border-radius: 999px;
+  border: 2px solid #fab005;
+  background: #fff9db;
+  color: #9c3600;
+  font-size: 12.5px;
+  font-weight: 900;
+  padding: 5px 13px;
+}
+
+.champ-auto-toggle.is-on {
+  background: linear-gradient(180deg, #ffd43b 0%, #fab005 100%);
+  border-color: #e67700;
+  color: #5c2b00;
+  box-shadow: 0 2px 0 #e67700;
+}
+
+.motif-zoom-badge {
+  background: linear-gradient(90deg, #e03131 0%, #f08c00 100%);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 900;
+  padding: 4px 14px;
+  border-radius: 999px;
+  box-shadow: 0 3px 8px rgba(224, 49, 49, 0.28);
+}
+
+#kentei-flag-frame {
+  width: 240px;
+  height: 180px;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+#kentei-flag-frame img {
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#kentei-flag-frame.motif-zoom-active {
+  padding: 0;
+  border-color: #f59f00;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(245, 159, 0, 0.25);
+}
+
+#kentei-flag-frame.motif-zoom-active img {
+  object-fit: cover;
+  transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%);
+  transform: scale(var(--zoom-scale, 2.8));
+}
+
 .ks-timer-pill {
   background: #fff9db;
   border: 2px solid #fcc419;
@@ -1776,6 +1917,17 @@ button {
 .kentei-choices-grid .choice-btn {
   width: 100%;
   min-height: 68px;
+}
+
+.kentei-choices-grid.flag-pick-grid .choice-btn {
+  min-height: 96px;
+  justify-content: flex-start;
+}
+
+.kentei-choices-grid.flag-pick-grid .choice-flag {
+  width: 112px;
+  height: 74px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 /* 記述：もじパネル組み立て式 */
@@ -1946,6 +2098,17 @@ button {
 .cert-card.passed {
   border-color: #fab005;
   background: linear-gradient(180deg, #fff9db 0%, #ffffff 100%);
+}
+
+.cert-card.perfect-gold {
+  border-color: #e67700;
+  background: linear-gradient(180deg, #fff3bf 0%, #fff9db 55%, #ffffff 100%);
+  box-shadow: 0 0 0 4px rgba(250, 176, 5, 0.3), var(--shadow-soft);
+}
+
+.revenge-btn {
+  background: linear-gradient(180deg, #ff6b6b 0%, #e03131 100%) !important;
+  box-shadow: 0 5px 0 #a51111 !important;
 }
 
 .cert-headline {

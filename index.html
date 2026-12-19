@@ -33,8 +33,8 @@
       <section id="screen-home" class="screen">
         <div class="setup-container">
           <div class="hero-box home-hero">
-            <h1>🏳️ せかい198！ こっき だいぼうけん ＆ けんてい</h1>
-            <p>すごろくで たびして、こっきけんてい 1きゅうマスターを めざそう！</p>
+            <h1>🏳️ せかい198！ こっき だいぼうけん ＆ けんてい・選手権</h1>
+            <p>すごろくで たびして、こっきけんてい1きゅう ＆ 国旗選手権300点満点を めざそう！</p>
             <div id="home-badge-shelf" class="home-badge-shelf"></div>
           </div>
 
@@ -48,11 +48,20 @@
               </div>
             </button>
 
+            <button id="btn-go-champ" class="home-mode-card champ-theme" type="button">
+              <div class="hm-icon">🏆</div>
+              <div class="hm-body">
+                <div class="hm-tag champ-tag">記述なし・オール4択！ 300点満点へ！</div>
+                <h2>② 国旗選手権 モード</h2>
+                <p>「国旗⇔国名」「部分モチーフ拡大」「由来・デザイン知識」に特化！ サクサク高速解答で パーフェクト満点を ねらおう！</p>
+              </div>
+            </button>
+
             <button id="btn-go-kentei" class="home-mode-card kentei-theme" type="button">
               <div class="hm-icon">🏅</div>
               <div class="hm-body">
                 <div class="hm-tag">5きゅう〜1きゅう ／ おやこ検定・記述対応</div>
-                <h2>② こっき けんてい</h2>
+                <h2>③ こっき けんてい</h2>
                 <p>こっきの デザインの意味・れきし・そっくり旗に ちょうせん！ もじパネル組み立て＆こえ回答で 1きゅう合格を めざそう！</p>
               </div>
             </button>
@@ -61,7 +70,7 @@
               <div class="hm-icon">📖</div>
               <div class="hm-body">
                 <div class="hm-tag">公式テキスト代わり！全198収録</div>
-                <h2>③ しゃべる ＆ モチーフずかん</h2>
+                <h2>④ しゃべる ＆ モチーフずかん</h2>
                 <p>太陽・月星・動物・武器・パンアフリカ色などの「モチーフ別図鑑」と「そっくり国旗12組くらべ」で 楽しく おぼえられるよ！</p>
               </div>
             </button>
@@ -149,6 +158,11 @@
             <p>公式基準（5・4級は70%、3級は75%、2・1級は80%）クリアで ごうかくバッジ ゲット！</p>
           </div>
 
+          <button id="btn-kentei-to-champ" class="champ-promo-banner" type="button">
+            <span>🏆 記述なし・オール4択で300点満点をめざす<strong>「国旗選手権モード」</strong>は こちら！</span>
+            <span class="champ-promo-arrow">挑戦する ▶</span>
+          </button>
+
           <!-- 出題モード＆記述スタイル設定バー -->
           <div class="kentei-settings-row">
             <div class="setup-card compact-card">
@@ -183,6 +197,42 @@
         </div>
       </section>
 
+      <!-- ⑦-B 国旗選手権モード：専用メニュー画面 -->
+      <section id="screen-champ-menu" class="screen hidden">
+        <div class="setup-container">
+          <div class="hero-box champ-hero">
+            <h1>🏆 国旗選手権 モード（記述なし・オール4択！）</h1>
+            <p>「国旗→国名」「国名→国旗」「部分モチーフ拡大→国名」「由来・デザイン知識」に特化！ 満点をめざそう！</p>
+            <div id="champ-record-shelf" class="champ-record-shelf"></div>
+          </div>
+
+          <!-- スピード進行モード設定 -->
+          <div class="setup-card compact-card">
+            <h2>⚡ こたえた あとの すすみかた（本番300問は「サクサク自動つぎへ」が おすすめ！）</h2>
+            <div class="kentei-pill-group" id="champ-tempo-group">
+              <button data-cauto="on" class="kpill-btn active" type="button">
+                ⚡ サクサク自動つぎへ（1タップ高速進行！）
+              </button>
+              <button data-cauto="off" class="kpill-btn" type="button">
+                📖 1問ずつ解説・地図をみる（じっくり確認）
+              </button>
+            </div>
+          </div>
+
+          <!-- 総合満点チャレンジ（30問 / 100問 / 公式ほんばん300問） -->
+          <div class="setup-card">
+            <h2>👑 総合 満点チャレンジ！（4分野バランス出題・記述なし）</h2>
+            <div id="champ-course-list" class="kentei-grade-grid"></div>
+          </div>
+
+          <!-- 4大得意分野 個別100%特訓 -->
+          <div class="setup-card">
+            <h2>🎯 4大ジャンル 100%集中特訓（各25問・オール4択）</h2>
+            <div id="champ-category-list" class="course-grid"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- ⑧ こっきけんてい：試験プレイ画面 -->
       <section id="screen-kentei-play" class="screen hidden">
         <div class="kentei-play-wrap">
@@ -196,6 +246,7 @@
               <div class="ks-bar-track"><div id="kentei-progress-fill" class="ks-bar-fill"></div></div>
             </div>
             <div class="ks-right">
+              <span id="kentei-combo-pill" class="ks-combo-pill hidden">🔥 0 れんぞく</span>
               <span id="kentei-timer-pill" class="ks-timer-pill hidden">⏱️ 40:00</span>
               <span id="kentei-score-pill" class="ks-score-pill">⭕ 0 てん</span>
             </div>
@@ -204,17 +255,23 @@
           <div class="kentei-question-card">
             <div class="kq-top-tags">
               <span id="kq-format-tag" class="kq-tag">4たく もんだい</span>
-              <button id="btn-kq-switch-style" class="kq-style-toggle hidden" type="button">
-                🗣️ こえ回答に きりかえ
-              </button>
+              <div class="kq-top-right-tools">
+                <button id="btn-champ-toggle-auto" class="champ-auto-toggle hidden" type="button">
+                  ⚡ 自動つぎへ：ON
+                </button>
+                <button id="btn-kq-switch-style" class="kq-style-toggle hidden" type="button">
+                  🗣️ こえ回答に きりかえ
+                </button>
+              </div>
             </div>
 
-            <!-- 問題用の国旗表示（最初は非表示でヒントボタンで開く／または最初から表示） -->
+            <!-- 問題用の国旗表示（最初は非表示でヒントボタンで開く／または最初から表示／部分モチーフ拡大） -->
             <button id="btn-kentei-hint" class="kentei-hint-btn hidden" type="button">
               💡 ヒント：こっきを みる！
             </button>
             <div id="kentei-flag-wrap" class="flag-showcase">
-              <div class="flag-frame">
+              <div id="kentei-zoom-badge" class="motif-zoom-badge hidden">🔍 部分モチーフ 拡大中！</div>
+              <div id="kentei-flag-frame" class="flag-frame">
                 <img id="kentei-flag-img" src="./flags/jp.svg" alt="もんだいのこっき" />
               </div>
             </div>
@@ -280,6 +337,9 @@
           </div>
 
           <div class="kentei-result-actions">
+            <button id="btn-kentei-revenge" class="giant-next-btn revenge-btn hidden" type="button">
+              🔥 まちがえた もんだいだけ リベンジ特訓！
+            </button>
             <button id="btn-kentei-retry" class="giant-next-btn" type="button">🔄 もういちど ちょうせんする！</button>
             <button id="btn-kentei-back-menu" class="giant-next-btn secondary" type="button">🏅 ほかの きゅう・ドリルを えらぶ</button>
             <button id="btn-kentei-open-dex" class="giant-next-btn secondary" type="button">📖 モチーフずかんを みる</button>

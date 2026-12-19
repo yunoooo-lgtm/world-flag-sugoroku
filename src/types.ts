@@ -67,6 +67,25 @@ export type KenteiDrillId =
 
 export type WrittenAnswerStyle = 'kana_tiles' | 'oral_parent';
 
+export type ChampCourseId = 'sprint30' | 'half100' | 'official300';
+
+export type ChampCategoryId =
+  | 'all_mix'
+  | 'flag_to_name'
+  | 'name_to_flag'
+  | 'motif_to_name'
+  | 'origin_knowledge';
+
+export interface ChampProgress {
+  bestScore30: number;
+  bestScore100: number;
+  bestScore300: number;
+  perfect30: boolean;
+  perfect100: boolean;
+  perfect300: boolean;
+  bestCombo: number;
+}
+
 export interface KenteiGradeProgress {
   passedMini: boolean;     // ミニ検定（10問・80%）合格バッジ
   passedMock: boolean;     // 本番模擬（30問以上・80%）合格トロフィー
@@ -80,6 +99,8 @@ export interface SaveCollectionState {
   sfxEnabled: boolean;
   totalGoalsAllTime: number;
   kenteiGrades?: Partial<Record<KenteiGradeId, KenteiGradeProgress>>;
+  champProgress?: ChampProgress;
+  champAutoNext?: boolean;
   writtenStyle?: WrittenAnswerStyle;
 }
 

@@ -133,6 +133,7 @@ class FlagSugorokuApp {
   private kenteiExamMode: KenteiExamMode = 'mini10';
   private writtenStyle: WrittenAnswerStyle = 'kana_tiles';
   private champAutoNext = true;
+  private champAutoVoice = true;
   private kenteiSession: KenteiSessionState | null = null;
   private kenteiTimerId: number | null = null;
   private autoNextTimeoutId: number | null = null;
@@ -142,6 +143,7 @@ class FlagSugorokuApp {
     this.sound.sfxEnabled = this.engine.save.sfxEnabled;
     this.writtenStyle = this.engine.save.writtenStyle || 'kana_tiles';
     this.champAutoNext = this.engine.save.champAutoNext ?? true;
+    this.champAutoVoice = this.engine.save.champAutoVoice ?? true;
 
     this.checkIncomingSaveHash();
     this.bindHeaderEvents();
@@ -734,6 +736,23 @@ class FlagSugorokuApp {
       }
     });
 
+    // 国旗選手権プレイ中の「🔊 よみあげ：ON/OFF」ワンタッチ切替（OFFにした瞬間に再生中の声も即停止）
+    document.getElementById('btn-champ-toggle-voice')!.addEventListener('click', () => {
+      this.sound.unlock();
+      this.champAutoVoice = !this.champAutoVoice;
+      this.engine.save.champAutoVoice = this.champAutoVoice;
+      this.engine.persist();
+      this.syncChampAutoUI();
+      if (!this.champAutoVoice) {
+        this.sound.stopSpeech();
+      } else {
+        const q = this.getCurrentKenteiQuestion();
+        if (q && this.kenteiSession && !this.kenteiSession.answeredCurrent) {
+          this.sound.speak(q.speechQuestion);
+        }
+      }
+    });
+
     // 国旗選手権プレイ中の「⚡ 自動つぎへ」ワンタッチ切替
     document.getElementById('btn-champ-toggle-auto')!.addEventListener('click', () => {
       this.sound.unlock();
@@ -750,6 +769,10 @@ class FlagSugorokuApp {
     document.getElementById('btn-kentei-speak')!.addEventListener('click', () => {
       const q = this.getCurrentKenteiQuestion();
       if (q) this.sound.speak(q.speechQuestion);
+    });
+
+    document.getElementById('btn-kentei-stop-speak')!.addEventListener('click', () => {
+      this.sound.stopSpeech();
     });
 
     // ヒントボタン（押すと隠れていた国旗を表示！）
@@ -995,6 +1018,10 @@ class FlagSugorokuApp {
     }
   }
 
+  private shouldAutoSpeakInSession(): boolean {
+    return this.kenteiSession?.mode === 'champ' ? this.champAutoVoice : true;
+  }
+
   private initChampScreen(): void {
     const tempoBtns = document.querySelectorAll<HTMLButtonElement>('#champ-tempo-group .kpill-btn');
     tempoBtns.forEach((btn) => {
@@ -1006,6 +1033,21 @@ class FlagSugorokuApp {
         this.syncChampAutoUI();
       });
     });
+
+    const voiceBtns = document.querySelectorAll<HTMLButtonElement>('#champ-voice-group .kpill-btn');
+    voiceBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.sound.unlock();
+        this.champAutoVoice = btn.dataset.cvoice !== 'off';
+        this.engine.save.champAutoVoice = this.champAutoVoice;
+        this.engine.persist();
+        if (!this.champAutoVoice) {
+          this.sound.stopSpeech();
+        }
+        this.syncChampAutoUI();
+      });
+    });
+
     this.syncChampAutoUI();
     this.renderChampMenu();
   }
@@ -1017,10 +1059,22 @@ class FlagSugorokuApp {
       b.classList.toggle('active', wantOn === this.champAutoNext);
     });
 
+    const voiceBtns = document.querySelectorAll<HTMLButtonElement>('#champ-voice-group .kpill-btn');
+    voiceBtns.forEach((b) => {
+      const wantVoiceOn = b.dataset.cvoice !== 'off';
+      b.classList.toggle('active', wantVoiceOn === this.champAutoVoice);
+    });
+
     const playToggle = document.getElementById('btn-champ-toggle-auto');
     if (playToggle) {
       playToggle.textContent = this.champAutoNext ? '⚡ 自動つぎへ：ON' : '📖 1問ずつ解説';
       playToggle.classList.toggle('is-on', this.champAutoNext);
+    }
+
+    const playVoiceToggle = document.getElementById('btn-champ-toggle-voice');
+    if (playVoiceToggle) {
+      playVoiceToggle.textContent = this.champAutoVoice ? '🔊 よみあげ：ON' : '🔇 よみあげ：OFF';
+      playVoiceToggle.classList.toggle('is-on', this.champAutoVoice);
     }
   }
 
@@ -1359,7 +1413,9 @@ class FlagSugorokuApp {
     this.syncComboPill();
 
     const autoBtn = document.getElementById('btn-champ-toggle-auto')!;
+    const champVoiceBtn = document.getElementById('btn-champ-toggle-voice')!;
     autoBtn.classList.toggle('hidden', sess.mode !== 'champ');
+    champVoiceBtn.classList.toggle('hidden', sess.mode !== 'champ');
     this.syncChampAutoUI();
 
     const formatTag = document.getElementById('kq-format-tag')!;
@@ -1468,8 +1524,12 @@ class FlagSugorokuApp {
         ? '🏅 けっかはっぴょうを みる！ ▶'
         : 'つぎの もんだいへ ▶';
 
-    this.sound.preload(['だいせいかい！', 'おしい！ こたえを おしえるね！', q.speechExplanation]);
-    this.sound.speak(q.speechQuestion);
+    if (this.shouldAutoSpeakInSession()) {
+      this.sound.preload(['だいせいかい！', 'おしい！ こたえを おしえるね！', q.speechExplanation]);
+      this.sound.speak(q.speechQuestion);
+    } else {
+      this.sound.stopSpeech();
+    }
   }
 
   private renderKenteiWrittenInputArea(q: KenteiRuntimeQuestion): void {
@@ -1668,7 +1728,7 @@ class FlagSugorokuApp {
       }
       headline.textContent = '⭕ だいせいかい！！ さすが こっきはかせ！';
       headline.style.color = '#2b8a3e';
-      if (!isFastAuto) {
+      if (!isFastAuto && this.shouldAutoSpeakInSession()) {
         const expParts = Array.isArray(q.speechExplanation)
           ? q.speechExplanation
           : [q.speechExplanation];
@@ -1687,7 +1747,7 @@ class FlagSugorokuApp {
       const yourNote = userWrittenText ? `（つくった もじ：${userWrittenText}）` : '';
       headline.textContent = `💡 おしい！ せいかいは「${rightLabel}」だよ！ ${yourNote}`;
       headline.style.color = '#e67700';
-      if (!isFastAuto) {
+      if (!isFastAuto && this.shouldAutoSpeakInSession()) {
         const expParts = Array.isArray(q.speechExplanation)
           ? q.speechExplanation
           : [q.speechExplanation];
@@ -1851,7 +1911,9 @@ class FlagSugorokuApp {
     this.switchScreen('screen-kentei-result');
     if (isPerfect || passed) {
       this.sound.playGoalFanfare();
-      this.sound.speak('ゴール たっせい おめでとう！ ずかんが たくさん ふえたよ！ とっても よく がんばったね！');
+      if (this.shouldAutoSpeakInSession()) {
+        this.sound.speak('ゴール たっせい おめでとう！ ずかんが たくさん ふえたよ！ とっても よく がんばったね！');
+      }
     } else {
       this.sound.playCorrect();
     }

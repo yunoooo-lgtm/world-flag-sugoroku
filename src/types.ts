@@ -101,6 +101,7 @@ export interface SaveCollectionState {
   kenteiGrades?: Partial<Record<KenteiGradeId, KenteiGradeProgress>>;
   champProgress?: ChampProgress;
   champAutoNext?: boolean;
+  champAutoVoice?: boolean;
   writtenStyle?: WrittenAnswerStyle;
 }
 

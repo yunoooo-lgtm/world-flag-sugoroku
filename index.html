@@ -206,16 +206,30 @@
             <div id="champ-record-shelf" class="champ-record-shelf"></div>
           </div>
 
-          <!-- スピード進行モード設定 -->
-          <div class="setup-card compact-card">
-            <h2>⚡ こたえた あとの すすみかた（本番300問は「サクサク自動つぎへ」が おすすめ！）</h2>
-            <div class="kentei-pill-group" id="champ-tempo-group">
-              <button data-cauto="on" class="kpill-btn active" type="button">
-                ⚡ サクサク自動つぎへ（1タップ高速進行！）
-              </button>
-              <button data-cauto="off" class="kpill-btn" type="button">
-                📖 1問ずつ解説・地図をみる（じっくり確認）
-              </button>
+          <!-- スピード進行 ＆ 読み上げ設定 -->
+          <div class="kentei-settings-row">
+            <div class="setup-card compact-card">
+              <h2>⚡ こたえた あとの すすみかた</h2>
+              <div class="kentei-pill-group" id="champ-tempo-group">
+                <button data-cauto="on" class="kpill-btn active" type="button">
+                  ⚡ サクサク自動つぎへ（高速！）
+                </button>
+                <button data-cauto="off" class="kpill-btn" type="button">
+                  📖 1問ずつ解説・地図をみる
+                </button>
+              </div>
+            </div>
+
+            <div class="setup-card compact-card">
+              <h2>🔊 もんだいの こえ読み上げ（選手権専用）</h2>
+              <div class="kentei-pill-group" id="champ-voice-group">
+                <button data-cvoice="on" class="kpill-btn active" type="button">
+                  🔊 よみあげ あり
+                </button>
+                <button data-cvoice="off" class="kpill-btn" type="button">
+                  🔇 よみあげ なし（スピード集中）
+                </button>
+              </div>
             </div>
           </div>
 
@@ -256,6 +270,9 @@
             <div class="kq-top-tags">
               <span id="kq-format-tag" class="kq-tag">4たく もんだい</span>
               <div class="kq-top-right-tools">
+                <button id="btn-champ-toggle-voice" class="champ-voice-toggle hidden" type="button">
+                  🔊 よみあげ：ON
+                </button>
                 <button id="btn-champ-toggle-auto" class="champ-auto-toggle hidden" type="button">
                   ⚡ 自動つぎへ：ON
                 </button>
@@ -279,7 +296,10 @@
             <!-- 問題文 -->
             <div class="prompt-row">
               <p id="kentei-question-text" class="kq-text">もんだいぶん</p>
-              <button id="btn-kentei-speak" class="speak-mini-btn" type="button">🔊 きく</button>
+              <div class="prompt-voice-btns">
+                <button id="btn-kentei-speak" class="speak-mini-btn" type="button">🔊 きく</button>
+                <button id="btn-kentei-stop-speak" class="speak-mini-btn stop-speak-btn" type="button">⏹️ とめる</button>
+              </div>
             </div>
 
             <!-- (A) 4択回答エリア -->

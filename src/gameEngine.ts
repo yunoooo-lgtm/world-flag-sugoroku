@@ -152,6 +152,7 @@ export class SugorokuEngine {
           kenteiGrades: parsed.kenteiGrades || {},
           champProgress: parsed.champProgress,
           champAutoNext: parsed.champAutoNext ?? true,
+          champAutoVoice: parsed.champAutoVoice ?? true,
           writtenStyle: parsed.writtenStyle || 'kana_tiles'
         };
       }
@@ -165,6 +166,7 @@ export class SugorokuEngine {
       totalGoalsAllTime: 0,
       kenteiGrades: {},
       champAutoNext: true,
+      champAutoVoice: true,
       writtenStyle: 'kana_tiles'
     };
   }

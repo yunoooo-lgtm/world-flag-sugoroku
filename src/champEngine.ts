@@ -1,3 +1,4 @@
+import { buildChampExtraKnowledgeRuntime } from './champKnowledgeBank';
 import { ALL_COUNTRIES, COUNTRY_BY_CODE } from './countries';
 import { LOOKALIKE_GROUPS, MOTIF_CATEGORIES } from './kenteiEncyclopedia';
 import { KenteiRuntimeQuestion, MotifZoomView, pickPlausibleDistractors } from './kenteiEngine';
@@ -178,8 +179,7 @@ export const MOTIF_ZOOM_ENTRIES: MotifZoomEntry[] = [
 ];
 
 /**
- * 既存の記述問題（written）のうち、既存4択とテーマ重複するIDは除外し、
- * 非国名の専門用語問題には同ジャンルのリアルな紛らわしいダミー選択肢3つを定義する
+ * 既存の記述問題（written）のうち既存4択と完全重複するIDは除外
  */
 const DUPLICATE_WRITTEN_IDS = new Set([
   'k3_w_kaede',
@@ -188,6 +188,58 @@ const DUPLICATE_WRITTEN_IDS = new Set([
   'k3_wt_unionjack',
   'k2_wt_dannebrog'
 ]);
+
+/**
+ * 特定国ではなく国際マナー・一般旗章学を問う問題ID（国の出現枠を消費しない独立トピック）
+ */
+const GENERAL_PROTOCOL_STATIC_IDS = new Set([
+  'k5_most_popular_color_red',
+  'k4_protocol_rainy_day',
+  'k3_protocol_guest_left',
+  'k3_protocol_alphabet_order'
+]);
+
+/**
+ * 国コードが異なっても実質「同じ系統・同じ専門用語・同じ比較ペア」を問う横断トピックマップ
+ * 1回の試験では同じトピックグループから最大1問しか出題しない！
+ */
+function resolveCrossTopicGroup(rawId: string, questionText: string): string | null {
+  const id = rawId.replace(/^champ_(?:know|conv)_/, '');
+  if (id === 'k4_nordic_cross' || id === 'k2_wt_scandinavia' || questionText.includes('スカンジナビア十字')) {
+    return 'cross:nordic_cross';
+  }
+  if (questionText.includes('パン・アフリカ') || questionText.includes('汎アフリカ') || id === 'k2_wt_panafrica') {
+    return 'cross:pan_african';
+  }
+  if (questionText.includes('パン・アラブ') || questionText.includes('汎アラブ') || id === 'k2_wt_panarab') {
+    return 'cross:pan_arab';
+  }
+  if (questionText.includes('汎スラブ')) {
+    return 'cross:pan_slavic';
+  }
+  if (id === 'k5_southerncross' || id === 'k3_wt_minamijujisei') {
+    return 'cross:southern_cross_name';
+  }
+  if (questionText.includes('五月の太陽') || id === 'k1_wt_sunofmay') {
+    return 'cross:sun_of_may';
+  }
+  if (questionText.includes('正方形') && (questionText.includes('スイス') || questionText.includes('バチカン'))) {
+    return 'cross:square_two_flags';
+  }
+  if (questionText.includes('地図') && (questionText.includes('キプロス') || questionText.includes('コソボ'))) {
+    return 'cross:map_two_flags';
+  }
+  if (questionText.includes('チャド') && questionText.includes('ルーマニア')) {
+    return 'cross:chad_romania';
+  }
+  if (questionText.includes('アイルランド') && questionText.includes('コートジボワール')) {
+    return 'cross:ireland_cotedivoire';
+  }
+  if (questionText.includes('インドネシア') && (questionText.includes('モナコ') || questionText.includes('ポーランド'))) {
+    return 'cross:id_mc_pl';
+  }
+  return null;
+}
 
 const WRITTEN_TERM_DISTRACTORS: Record<string, { correctLabel: string; distractors: [string, string, string]; cleanQuestion?: string }> = {
   k2_w_taegukgi: {
@@ -300,7 +352,7 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 const recentChampIds: string[] = [];
-const MAX_CHAMP_RECENT = 150;
+const MAX_CHAMP_RECENT = 220;
 
 function prioritizeChampFresh<T extends { id: string }>(items: T[]): T[] {
   const recentSet = new Set(recentChampIds);
@@ -328,6 +380,9 @@ function buildFlagToNamePool(): KenteiRuntimeQuestion[] {
     const distractors = pickPlausibleDistractors(country, 3);
     const lookGroup = LOOKALIKE_GROUPS.find((g) => g.items.some((it) => it.code === country.code));
     const lookNote = lookGroup ? `（みわけポイント：${lookGroup.secretTrick}）` : '';
+    const qPrompt = lookGroup
+      ? '【そっくり旗に注意！】この こっきは どこの くに（ちいき）かな？'
+      : 'この こっきは どこの くに（ちいき）かな？';
 
     return {
       id: `champ_f2n_${country.code}`,
@@ -335,7 +390,7 @@ function buildFlagToNamePool(): KenteiRuntimeQuestion[] {
       format: 'choice4',
       champCategory: 'flag_to_name',
       promptFlagCode: country.code,
-      question: 'この こっきは どこの くに（ちいき）かな？',
+      question: qPrompt,
       speechQuestion: 'この こっきは どこの くに（ちいき）かな？',
       choices: shuffle([country, ...distractors]).map((c) => ({
         label: c.name,
@@ -356,13 +411,16 @@ function buildNameToFlagPool(): KenteiRuntimeQuestion[] {
     const distractors = pickPlausibleDistractors(country, 3);
     const lookGroup = LOOKALIKE_GROUPS.find((g) => g.items.some((it) => it.code === country.code));
     const lookNote = lookGroup ? `（みわけポイント：${lookGroup.secretTrick}）` : '';
+    const qPrompt = lookGroup
+      ? `【そっくり旗に注意！】「${country.name}」の こっきは 次の 4つの うち どれかな？`
+      : `「${country.name}」の こっきは 次の 4つの うち どれかな？`;
 
     return {
       id: `champ_n2f_${country.code}`,
       grade: '1',
       format: 'choice4',
       champCategory: 'name_to_flag',
-      question: `「${country.name}」の こっきは 次の 4つの うち どれかな？`,
+      question: qPrompt,
       speechQuestion: `${country.speechName}の こっきは どれかな？`,
       choices: shuffle([country, ...distractors]).map((c) => ({
         label: 'この こっき！',
@@ -376,9 +434,6 @@ function buildNameToFlagPool(): KenteiRuntimeQuestion[] {
   });
 }
 
-/**
- * 同じモチーフグループ（太陽・月星同士、鳥・動物同士、植物同士、王冠・武器同士）を優先してダミー国を選ぶ
- */
 function pickMotifPeerDistractors(entry: MotifZoomEntry, count: number): CountryData[] {
   const target = COUNTRY_BY_CODE[entry.code];
   const sameGroupCodes = shuffle(
@@ -397,6 +452,17 @@ function pickMotifPeerDistractors(entry: MotifZoomEntry, count: number): Country
   return picked;
 }
 
+const ZOOM_GROUP_PROMPTS: Record<MotifGroupTag, string> = {
+  sun_moon_star:
+    '【部分モチーフ拡大】クローズアップされた この「たいよう・つき・ほし」が えがかれている こっきは どこの くに（ちいき）かな？',
+  animal_bird:
+    '【部分モチーフ拡大】クローズアップされた この「いきもの（とり・どうぶつ・りゅう）」が いる こっきは どこの くに（ちいき）かな？',
+  plant_tree:
+    '【部分モチーフ拡大】クローズアップされた この「き・はっぱ・植物」が えがかれている こっきは どこの くに（ちいき）かな？',
+  crown_weapon_emblem:
+    '【部分モチーフ拡大】クローズアップされた この「おうかん・ぶき・シンボル紋章」が ある こっきは どこの くに（ちいき）かな？'
+};
+
 /**
  * ③ 部分モチーフ（クローズアップ切り抜き視覚問題72問 ＋ モチーフ特徴→国名問題）プール
  */
@@ -414,7 +480,7 @@ function buildMotifToNamePool(): { zoomPool: KenteiRuntimeQuestion[]; textMotifP
       champCategory: 'motif_to_name',
       promptFlagCode: z.code,
       zoomSpec: { xPct: z.xPct, yPct: z.yPct, scale: z.scale },
-      question: '【部分モチーフ拡大】こっきの 一部分を クローズアップしたよ！ この デザインが えがかれている くに（ちいき）は どこかな？',
+      question: ZOOM_GROUP_PROMPTS[z.group],
       speechQuestion: 'この こっきの くにの なまえを こたえよう！',
       choices: shuffle([country, ...distractors]).map((c) => ({
         label: c.name,
@@ -435,7 +501,6 @@ function buildMotifToNamePool(): { zoomPool: KenteiRuntimeQuestion[]; textMotifP
       if (!country) continue;
       seenTextCodes.add(ent.code);
 
-      // 同じモチーフ章の国をダミーに優先採用
       const chapterPeers = shuffle(
         cat.entries
           .filter((e) => e.code !== ent.code)
@@ -451,7 +516,6 @@ function buildMotifToNamePool(): { zoomPool: KenteiRuntimeQuestion[]; textMotifP
         }
       }
 
-      // 説明文の中に国名自体が入っていたら伏せ字にする安全策
       const safePoint = ent.point
         .replaceAll(country.name, 'このくに')
         .replaceAll(country.speechName, 'このくに');
@@ -478,10 +542,6 @@ function buildMotifToNamePool(): { zoomPool: KenteiRuntimeQuestion[]; textMotifP
   return { zoomPool, textMotifPool };
 }
 
-/**
- * 既存の記述問題（StaticKenteiQuestion）を記述なしの本格4択問題へ自動変換する
- * （音声は元の sq.question / sq.explanation をそのまま渡すため既存の東北きりたんMP3が100%再生される）
- */
 function convertWrittenStaticToChoice4(sq: StaticKenteiQuestion): KenteiRuntimeQuestion | null {
   if (DUPLICATE_WRITTEN_IDS.has(sq.id)) return null;
 
@@ -513,7 +573,6 @@ function convertWrittenStaticToChoice4(sq: StaticKenteiQuestion): KenteiRuntimeQ
     };
   }
 
-  // 国名が答えの記述問題 → 同地域・そっくり国旗から厳選ダミー3か国を自動編成
   const targetCountry =
     COUNTRY_BY_CODE[sq.answerFlagCode] ||
     ALL_COUNTRIES.find((c) => c.name === sq.writtenAnswer || c.speechName === sq.writtenAnswer);
@@ -539,15 +598,22 @@ function convertWrittenStaticToChoice4(sq: StaticKenteiQuestion): KenteiRuntimeQ
   };
 }
 
+interface EnrichedKnowledgeQuestion extends KenteiRuntimeQuestion {
+  isGeneralTopic: boolean;
+  primaryTopicKey: string;
+  crossTopicKey: string | null;
+}
+
 /**
- * ④ 国旗の由来・デザインの知識問題（オール4択・約225問プール）
+ * ④ 国旗の由来・デザインの知識問題（既存4択142問 ＋ 既存記述変換86問 ＋ 新規64未収録国&旗章学72問 ＝ 計300問プール！）
  */
-function buildOriginKnowledgePool(): KenteiRuntimeQuestion[] {
-  const pool: KenteiRuntimeQuestion[] = [];
+function buildOriginKnowledgePool(): EnrichedKnowledgeQuestion[] {
+  const pool: EnrichedKnowledgeQuestion[] = [];
 
   for (const sq of STATIC_KENTEI_QUESTIONS) {
+    let rq: KenteiRuntimeQuestion | null = null;
     if (sq.format === 'choice4' && sq.choices) {
-      pool.push({
+      rq = {
         id: `champ_know_${sq.id}`,
         grade: sq.grade,
         format: 'choice4',
@@ -560,18 +626,129 @@ function buildOriginKnowledgePool(): KenteiRuntimeQuestion[] {
         answerFlagCode: sq.answerFlagCode,
         explanation: sq.explanation,
         speechExplanation: sq.explanation
-      });
+      };
     } else if (sq.format === 'written') {
-      const converted = convertWrittenStaticToChoice4(sq);
-      if (converted) pool.push(converted);
+      rq = convertWrittenStaticToChoice4(sq);
     }
+
+    if (rq) {
+      const isGen = GENERAL_PROTOCOL_STATIC_IDS.has(sq.id);
+      pool.push({
+        ...rq,
+        isGeneralTopic: isGen,
+        primaryTopicKey: isGen ? `gen:${sq.id}` : `country:${sq.answerFlagCode}`,
+        crossTopicKey: resolveCrossTopicGroup(rq.id, rq.question)
+      });
+    }
+  }
+
+  for (const eq of buildChampExtraKnowledgeRuntime()) {
+    const isGen = Boolean(eq.generalTopicKey);
+    pool.push({
+      ...eq,
+      isGeneralTopic: isGen,
+      primaryTopicKey: isGen ? `gen:${eq.generalTopicKey}` : `country:${eq.answerFlagCode}`,
+      crossTopicKey: resolveCrossTopicGroup(eq.id, eq.question)
+    });
   }
 
   return pool;
 }
 
 /**
- * 国旗選手権モード用の出題セットを生成する（全問オール4択・記述ゼロ！）
+ * 同じ国（2回出る国）の出題間隔を100問前後に最大化し、同じカテゴリが連続しないようにスマート分散配置する
+ */
+function smartSpaceQuestions(items: Array<KenteiRuntimeQuestion & { isGeneralTopic?: boolean }>): KenteiRuntimeQuestion[] {
+  // 2回登場する国を特定し、1回目（知識/モチーフ）を前半寄り、2回目（国旗識別）を後半寄りに初期配置してから最適化する
+  const countByCountry = new Map<string, number>();
+  for (const it of items) {
+    if (!it.isGeneralTopic) {
+      countByCountry.set(it.answerFlagCode, (countByCountry.get(it.answerFlagCode) || 0) + 1);
+    }
+  }
+
+  const firstHalfPool: Array<KenteiRuntimeQuestion & { isGeneralTopic?: boolean }> = [];
+  const secondHalfPool: Array<KenteiRuntimeQuestion & { isGeneralTopic?: boolean }> = [];
+  const singlesPool: Array<KenteiRuntimeQuestion & { isGeneralTopic?: boolean }> = [];
+  const seenPaired = new Set<string>();
+
+  for (const it of shuffle(items)) {
+    const cnt = it.isGeneralTopic ? 1 : countByCountry.get(it.answerFlagCode) || 1;
+    if (cnt >= 2) {
+      if (!seenPaired.has(it.answerFlagCode)) {
+        seenPaired.add(it.answerFlagCode);
+        firstHalfPool.push(it);
+      } else {
+        secondHalfPool.push(it);
+      }
+    } else {
+      singlesPool.push(it);
+    }
+  }
+
+  const midSingles = Math.ceil(singlesPool.length / 2);
+  const remaining = [
+    ...shuffle([...firstHalfPool, ...singlesPool.slice(0, midSingles)]),
+    ...shuffle([...secondHalfPool, ...singlesPool.slice(midSingles)])
+  ];
+
+  const placed: Array<KenteiRuntimeQuestion & { isGeneralTopic?: boolean }> = [];
+  const lastSeenIndexByCountry = new Map<string, number>();
+  const minCountryGap = Math.max(10, Math.floor(items.length * 0.36));
+
+  while (remaining.length > 0) {
+    const pos = placed.length;
+    const prev1Cat = pos >= 1 ? placed[pos - 1].champCategory : null;
+    const prev2Cat = pos >= 2 ? placed[pos - 2].champCategory : null;
+
+    let bestIdx = 0;
+    let bestScore = -Infinity;
+
+    const scanLimit = Math.min(remaining.length, 60);
+    for (let i = 0; i < scanLimit; i++) {
+      const cand = remaining[i];
+      // 元の前後半順序をゆるやかに尊重しつつジャンル連続と国近接を回避
+      let score = -i * 0.4;
+
+      if (!cand.isGeneralTopic) {
+        const lastPos = lastSeenIndexByCountry.get(cand.answerFlagCode);
+        if (lastPos !== undefined) {
+          const dist = pos - lastPos;
+          if (dist < minCountryGap) {
+            score -= (minCountryGap - dist) * 120;
+          } else {
+            score += Math.min(dist, 160) * 0.5;
+          }
+        }
+      }
+
+      if (cand.champCategory === prev1Cat && cand.champCategory === prev2Cat) {
+        score -= 500;
+      } else if (cand.champCategory === prev1Cat) {
+        score -= 45;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = i;
+      }
+    }
+
+    const chosen = remaining.splice(bestIdx, 1)[0];
+    if (!chosen.isGeneralTopic) {
+      lastSeenIndexByCountry.set(chosen.answerFlagCode, pos);
+    }
+    placed.push(chosen);
+  }
+
+  return placed;
+}
+
+/**
+ * 国旗選手権モード用の出題セットを生成する
+ * - 全問オール4択・記述ゼロ
+ * - 同一国・同一系統の知識／モチーフ重複は完全ゼロ
+ * - 300問フル本番でも1か国の登場は最大2回（知識/モチーフで1回 ＋ 国旗識別で1回のみ、3回以上は0か国！）
  */
 export function buildChampionshipQuestions(
   totalCount: number,
@@ -585,153 +762,143 @@ export function buildChampionshipQuestions(
   const knowledgeFresh = prioritizeChampFresh(buildOriginKnowledgePool());
 
   if (category === 'flag_to_name') {
-    const out = f2nPool.slice(0, totalCount);
+    const out = smartSpaceQuestions(f2nPool.slice(0, totalCount));
     recordChampAsked(out);
     return out;
   }
   if (category === 'name_to_flag') {
-    const out = n2fPool.slice(0, totalCount);
+    const out = smartSpaceQuestions(n2fPool.slice(0, totalCount));
     recordChampAsked(out);
     return out;
   }
   if (category === 'motif_to_name') {
-    // 視覚クローズアップ問題を優先（約70%）＋モチーフ特徴問題（約30%）、同一国重複なし
     const zoomTarget = Math.min(motifZoomFresh.length, Math.ceil(totalCount * 0.72));
     const picked: KenteiRuntimeQuestion[] = [];
     const usedCodes = new Set<string>();
     for (const q of motifZoomFresh) {
       if (picked.length >= zoomTarget) break;
+      if (usedCodes.has(q.answerFlagCode)) continue;
       usedCodes.add(q.answerFlagCode);
       picked.push(q);
     }
     for (const q of [...motifTextFresh, ...motifZoomFresh]) {
       if (picked.length >= totalCount) break;
-      if (picked.some((p) => p.id === q.id)) continue;
-      if (usedCodes.has(q.answerFlagCode) && picked.length < motifZoomFresh.length) continue;
-      usedCodes.add(q.answerFlagCode);
-      picked.push(q);
-    }
-    const out = shuffle(picked);
-    recordChampAsked(out);
-    return out;
-  }
-  if (category === 'origin_knowledge') {
-    const picked: KenteiRuntimeQuestion[] = [];
-    const usedCodes = new Set<string>();
-    // まずは国が被らないように優先ピックし、足りない分は別切り口の知識問題を追加
-    for (const q of knowledgeFresh) {
-      if (picked.length >= totalCount) break;
       if (usedCodes.has(q.answerFlagCode)) continue;
       usedCodes.add(q.answerFlagCode);
       picked.push(q);
     }
+    const out = smartSpaceQuestions(picked);
+    recordChampAsked(out);
+    return out;
+  }
+  if (category === 'origin_knowledge') {
+    const picked: EnrichedKnowledgeQuestion[] = [];
+    const usedPrimaryTopics = new Set<string>();
+    const usedCrossTopics = new Set<string>();
+
     for (const q of knowledgeFresh) {
       if (picked.length >= totalCount) break;
-      if (!picked.some((p) => p.id === q.id)) picked.push(q);
+      if (usedPrimaryTopics.has(q.primaryTopicKey)) continue;
+      if (q.crossTopicKey && usedCrossTopics.has(q.crossTopicKey)) continue;
+      usedPrimaryTopics.add(q.primaryTopicKey);
+      if (q.crossTopicKey) usedCrossTopics.add(q.crossTopicKey);
+      picked.push(q);
     }
-    const out = shuffle(picked);
+    const out = smartSpaceQuestions(picked);
     recordChampAsked(out);
     return out;
   }
 
   // ===== 総合モード（all_mix: 30問 / 100問 / 公式ほんばん300問） =====
-  // 黄金配分：
-  // ① 国旗→国名: ~32% (300問時 96問)
-  // ② 国名→国旗: ~28% (300問時 84問)
-  // ③ 部分モチーフ→国名: ~20% (300問時 60問: うち拡大クローズアップ42問＋モチーフ特徴18問)
-  // ④ 国旗の由来・デザイン知識: ~20% (300問時 60問)
-  const targetKnow = Math.round(totalCount * 0.2);
-  const targetMotif = Math.round(totalCount * 0.2);
-  const targetN2F = Math.round(totalCount * 0.28);
+  // バラエティ重視の黄金配分（300問時）：
+  // 📜 国旗の由来・デザイン知識: 95問（すべて別国・別トピック！）
+  // 🔍 部分モチーフ拡大＆特徴→国名: 65問（知識問題と1か国も被らない別国65か国！）
+  // 🏳️ 国旗 → 国名: 70問（国名→国旗とは1か国も被らない！）
+  // 🗺️ 国名 → 国旗: 70問（国旗→国名とは1か国も被らない！）
+  const targetKnow = Math.round(totalCount * (95 / 300));
+  const targetMotif = Math.round(totalCount * (65 / 300));
+  const targetN2F = Math.round((totalCount - targetKnow - targetMotif) / 2);
   const targetF2N = totalCount - targetKnow - targetMotif - targetN2F;
 
-  const picked: KenteiRuntimeQuestion[] = [];
-  const pickedIds = new Set<string>();
-  const addQ = (q: KenteiRuntimeQuestion) => {
-    if (!pickedIds.has(q.id)) {
-      pickedIds.add(q.id);
-      picked.push(q);
-      return true;
-    }
-    return false;
-  };
+  const picked: Array<KenteiRuntimeQuestion & { isGeneralTopic?: boolean }> = [];
+  const usedPrimaryTopics = new Set<string>();
+  const usedCrossTopics = new Set<string>();
+  const thematicCountrySet = new Set<string>(); // 知識またはモチーフで既に出た国
+  const shownFlagImageInThemeSet = new Set<string>(); // 知識または拡大モチーフで既に国旗画像を見せた国
 
-  // 1) 由来・デザイン知識
-  let knowCount = 0;
-  const knowUsedCountries = new Set<string>();
-  for (const q of knowledgeFresh) {
-    if (knowCount >= targetKnow) break;
-    if (knowUsedCountries.has(q.answerFlagCode) && totalCount <= 100) continue;
-    if (addQ(q)) {
-      knowUsedCountries.add(q.answerFlagCode);
-      knowCount++;
-    }
-  }
-
-  // 2) 部分モチーフ → 国名（クローズアップ拡大優先！）
-  const targetZoom = Math.min(motifZoomFresh.length, Math.ceil(targetMotif * 0.72));
+  // 1) 部分モチーフ → 国名（72か国のモチーフ枠から先に確保すると知識バンク200+トピックと衝突せず綺麗に棲み分けできる！）
+  const targetZoom = Math.min(motifZoomFresh.length, Math.ceil(targetMotif * 0.78));
   let motifCount = 0;
-  const motifUsedCountries = new Set<string>();
   for (const q of motifZoomFresh) {
     if (motifCount >= targetZoom) break;
-    if (addQ(q)) {
-      motifUsedCountries.add(q.answerFlagCode);
-      motifCount++;
-    }
+    const tKey = `country:${q.answerFlagCode}`;
+    if (usedPrimaryTopics.has(tKey)) continue;
+    usedPrimaryTopics.add(tKey);
+    thematicCountrySet.add(q.answerFlagCode);
+    shownFlagImageInThemeSet.add(q.answerFlagCode);
+    picked.push(q);
+    motifCount++;
   }
   for (const q of [...motifTextFresh, ...motifZoomFresh]) {
     if (motifCount >= targetMotif) break;
-    if (motifUsedCountries.has(q.answerFlagCode)) continue;
-    if (addQ(q)) {
-      motifUsedCountries.add(q.answerFlagCode);
-      motifCount++;
+    const tKey = `country:${q.answerFlagCode}`;
+    if (usedPrimaryTopics.has(tKey)) continue;
+    usedPrimaryTopics.add(tKey);
+    thematicCountrySet.add(q.answerFlagCode);
+    if (q.promptFlagCode) shownFlagImageInThemeSet.add(q.answerFlagCode);
+    picked.push(q);
+    motifCount++;
+  }
+
+  // 2) 国旗の由来・デザイン知識（モチーフで出た国とも、同じ横断トピックとも100%重複させない！）
+  let knowCount = 0;
+  for (const q of knowledgeFresh) {
+    if (knowCount >= targetKnow) break;
+    if (usedPrimaryTopics.has(q.primaryTopicKey)) continue;
+    if (q.crossTopicKey && usedCrossTopics.has(q.crossTopicKey)) continue;
+    usedPrimaryTopics.add(q.primaryTopicKey);
+    if (q.crossTopicKey) usedCrossTopics.add(q.crossTopicKey);
+    if (!q.isGeneralTopic) {
+      thematicCountrySet.add(q.answerFlagCode);
+      if (q.promptFlagCode) shownFlagImageInThemeSet.add(q.answerFlagCode);
+    }
+    picked.push(q);
+    knowCount++;
+  }
+
+  // 3) 「国旗→国名」＋「国名→国旗」（合計 targetN2F + targetF2N 問、最大140問 ≦ 198か国！）
+  // ここでは各国の使用を最大1回（＝表裏かぶりゼロ）に厳守し、
+  // 優先順位：①まだ知識・モチーフで1回も出ていない国 → ②画像を見せていない文章知識の国 → ③その他の国
+  const tier1Unseen = shuffle(ALL_COUNTRIES.filter((c) => !thematicCountrySet.has(c.code)));
+  const tier2NoImageYet = shuffle(
+    ALL_COUNTRIES.filter((c) => thematicCountrySet.has(c.code) && !shownFlagImageInThemeSet.has(c.code))
+  );
+  const tier3Rest = shuffle(
+    ALL_COUNTRIES.filter((c) => thematicCountrySet.has(c.code) && shownFlagImageInThemeSet.has(c.code))
+  );
+
+  const visualCandidates = [...tier1Unseen, ...tier2NoImageYet, ...tier3Rest].slice(
+    0,
+    targetN2F + targetF2N
+  );
+
+  // シャッフルして前半を「国名→国旗」、後半を「国旗→国名」に割り当てる（同じ国が両方に出ることは絶対ない！）
+  const splitPool = shuffle(visualCandidates);
+  const n2fByCode = new Map(n2fPool.map((q) => [q.answerFlagCode, q]));
+  const f2nByCode = new Map(f2nPool.map((q) => [q.answerFlagCode, q]));
+
+  for (let i = 0; i < splitPool.length; i++) {
+    const code = splitPool[i].code;
+    if (i < targetN2F) {
+      const q = n2fByCode.get(code);
+      if (q) picked.push(q);
+    } else {
+      const q = f2nByCode.get(code);
+      if (q) picked.push(q);
     }
   }
 
-  // 3) 国名 → 国旗 ＆ 4) 国旗 → 国名
-  // 30問や100問のときは同じ国が両方に出ないよう分散し、300問フル本番では全198か国・地域すべてが必ず1回以上登場するように編成！
-  const n2fUsed = new Set<string>();
-  let n2fCount = 0;
-  // まずまだ使われていない国を優先
-  const n2fOrdered = [
-    ...n2fPool.filter((q) => !knowUsedCountries.has(q.answerFlagCode) && !motifUsedCountries.has(q.answerFlagCode)),
-    ...n2fPool.filter((q) => knowUsedCountries.has(q.answerFlagCode) || motifUsedCountries.has(q.answerFlagCode))
-  ];
-  for (const q of n2fOrdered) {
-    if (n2fCount >= targetN2F) break;
-    if (addQ(q)) {
-      n2fUsed.add(q.answerFlagCode);
-      n2fCount++;
-    }
-  }
-
-  // 4) 国旗 → 国名（まだ一度も登場していない国を最優先で入れて全198か国網羅率を最大化！）
-  const f2nOrdered = [
-    ...f2nPool.filter(
-      (q) =>
-        !n2fUsed.has(q.answerFlagCode) &&
-        !motifUsedCountries.has(q.answerFlagCode) &&
-        !knowUsedCountries.has(q.answerFlagCode)
-    ),
-    ...f2nPool.filter((q) => !n2fUsed.has(q.answerFlagCode)),
-    ...f2nPool.filter((q) => n2fUsed.has(q.answerFlagCode))
-  ];
-  let f2nCount = 0;
-  for (const q of f2nOrdered) {
-    if (f2nCount >= targetF2N) break;
-    if (addQ(q)) {
-      f2nCount++;
-    }
-  }
-
-  // 万一端数があれば残りのユニーク問題でぴったり totalCount に満たす
-  const allRemainder = shuffle([...knowledgeFresh, ...motifZoomFresh, ...f2nPool, ...n2fPool]);
-  for (const q of allRemainder) {
-    if (picked.length >= totalCount) break;
-    addQ(q);
-  }
-
-  const finalSet = shuffle(picked.slice(0, totalCount));
+  const finalSet = smartSpaceQuestions(picked.slice(0, totalCount));
   recordChampAsked(finalSet);
   return finalSet;
 }
@@ -740,8 +907,10 @@ export function buildChampionshipQuestions(
  * 間違えた問題だけをシャッフル＆選択肢並び替えして「満点リベンジ特訓」用に再構築する
  */
 export function rebuildChampRevengeQuestions(missed: KenteiRuntimeQuestion[]): KenteiRuntimeQuestion[] {
-  return shuffle(missed).map((q) => ({
-    ...q,
-    choices: q.choices ? shuffle(q.choices) : undefined
-  }));
+  return smartSpaceQuestions(
+    missed.map((q) => ({
+      ...q,
+      choices: q.choices ? shuffle(q.choices) : undefined
+    }))
+  );
 }
